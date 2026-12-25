@@ -1,0 +1,138 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://wellmanifest.com/schemas/conversation-atlas-view/v1",
+  "title": "Wellmanifest Conversation Atlas View v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "viewId",
+    "layout",
+    "timeline",
+    "axes",
+    "legend",
+    "participants",
+    "series",
+    "events",
+    "radar",
+    "isEvidence",
+    "executionAuthorized"
+  ],
+  "properties": {
+    "schema": { "const": "wellmanifest.conversation-atlas/view/v1" },
+    "viewId": { "type": "string", "minLength": 1 },
+    "layout": { "enum": ["side_by_side", "presentation_70_30"] },
+    "timeline": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["linearUrt", "scale", "rangeStart", "rangeEnd", "playback"],
+      "properties": {
+        "linearUrt": { "const": true },
+        "scale": { "enum": ["hour", "day", "week", "month"] },
+        "rangeStart": { "type": "string", "minLength": 1 },
+        "rangeEnd": { "type": "string", "minLength": 1 },
+        "playback": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["playing", "sliderMs", "minSliderMs"],
+          "properties": {
+            "playing": { "type": "boolean" },
+            "sliderMs": { "type": "integer", "minimum": 200 },
+            "minSliderMs": { "const": 200 }
+          }
+        }
+      }
+    },
+    "axes": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["fixed", "min", "max", "unit"],
+      "properties": {
+        "fixed": { "const": true },
+        "min": { "type": "number" },
+        "max": { "type": "number" },
+        "unit": { "type": "string", "minLength": 1 }
+      }
+    },
+    "legend": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "label", "kind"],
+        "properties": {
+          "id": { "type": "string", "minLength": 1 },
+          "label": { "type": "string", "minLength": 1 },
+          "kind": { "enum": ["history", "decision", "gap", "result"] }
+        }
+      }
+    },
+    "participants": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "role"],
+        "properties": {
+          "id": { "type": "string", "minLength": 1 },
+          "role": { "type": "string", "minLength": 1 }
+        }
+      }
+    },
+    "series": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["timestamp", "value", "state"],
+        "properties": {
+          "timestamp": { "type": "string", "minLength": 1 },
+          "value": { "type": ["number", "null"] },
+          "state": { "enum": ["observed", "missing"] }
+        }
+      }
+    },
+    "events": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "timestamp", "kind", "participantId", "summary"],
+        "properties": {
+          "id": { "type": "string", "minLength": 1 },
+          "timestamp": { "type": "string", "minLength": 1 },
+          "kind": { "enum": ["history", "decision", "gap", "result"] },
+          "participantId": { "type": "string", "minLength": 1 },
+          "summary": { "type": "string", "minLength": 1 }
+        }
+      }
+    },
+    "radar": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["fixedScale", "dimensions"],
+      "properties": {
+        "fixedScale": { "const": true },
+        "dimensions": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["name", "value", "state"],
+            "properties": {
+              "name": { "type": "string", "minLength": 1 },
+              "value": { "type": ["number", "null"] },
+              "state": { "enum": ["observed", "missing"] }
+            }
+          }
+        }
+      }
+    },
+    "isEvidence": { "const": false },
+    "executionAuthorized": { "const": false }
+  }
+}

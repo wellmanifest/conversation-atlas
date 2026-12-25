@@ -1,0 +1,54 @@
+{
+  "schema": "wellmanifest.conversation-atlas/view/v1",
+  "viewId": "atlas-view-demo-01",
+  "layout": "presentation_70_30",
+  "timeline": {
+    "linearUrt": true,
+    "scale": "hour",
+    "rangeStart": "2026-12-25T10:00:00Z",
+    "rangeEnd": "2026-12-25T14:00:00Z",
+    "playback": {
+      "playing": false,
+      "sliderMs": 200,
+      "minSliderMs": 200
+    }
+  },
+  "axes": {
+    "fixed": true,
+    "min": 0,
+    "max": 100,
+    "unit": "percent"
+  },
+  "legend": [
+    { "id": "leg-decision", "label": "Decisions", "kind": "decision" },
+    { "id": "leg-gap", "label": "Open gaps", "kind": "gap" },
+    { "id": "leg-result", "label": "Verified results", "kind": "result" }
+  ],
+  "participants": [
+    { "id": "human:owner", "role": "owner" },
+    { "id": "agent:validator", "role": "reviewer" }
+  ],
+  "series": [
+    { "timestamp": "2026-12-25T10:00:00Z", "value": 40, "state": "observed" },
+    { "timestamp": "2026-12-25T11:00:00Z", "value": null, "state": "missing" },
+    { "timestamp": "2026-12-25T12:00:00Z", "value": 80, "state": "observed" }
+  ],
+  "events": [
+    {
+      "id": "ev-01",
+      "timestamp": "2026-12-25T12:00:00Z",
+      "kind": "result",
+      "participantId": "agent:validator",
+      "summary": "Pinned verification recorded"
+    }
+  ],
+  "radar": {
+    "fixedScale": true,
+    "dimensions": [
+      { "name": "scope", "value": 80, "state": "observed" },
+      { "name": "uncertainty", "value": null, "state": "missing" }
+    ]
+  },
+  "isEvidence": false,
+  "executionAuthorized": false
+}
