@@ -30,6 +30,17 @@
 The view shows how a conversation developed: what was decided, what came out and what is still open.
 It reads one JSON document that follows `schemas/conversation-atlas-view.schema.json`.
 
+<!-- docs:section scope -->
+## Scope
+
+This page covers the builder and the page in `src/viewer`. The data format belongs to the schema and to `standard/atlas_view_check.py`.
+
+<!-- docs:section evidence -->
+## Evidence
+
+`tests/test_viewer.py` checks the builder and drives the page in Chrome. `tests/viewer_model.test.cjs` checks the time rules.
+Run both with `python3 -m unittest discover -s tests`. Without Node, or without Playwright and Chrome, the matching tests are reported as skipped.
+
 <!-- docs:section content -->
 ## Content
 
@@ -62,4 +73,8 @@ Otherwise such an entry would disappear without a word.
 - Nothing here creates a view document from a real conversation or a signed journal yet.
 - Nobody has measured whether readers understand the state faster with this view.
 
-Run the tests with `python3 -m unittest discover -s tests`. Without Node, or without Playwright and Chrome, the matching tests are reported as skipped.
+<!-- docs:section next_actions -->
+## Next actions
+
+- Create a view document from a signed urtlog journal, so that the entries can be traced to their source.
+- Measure with real readers whether they understand the state faster.
