@@ -1,0 +1,199 @@
+{
+  "schema": "wellmanifest.conversation-atlas/view/v1",
+  "viewId": "Synthetic example: quote form project",
+  "layout": "presentation_70_30",
+  "timeline": {
+    "linearUrt": true,
+    "scale": "day",
+    "rangeStart": "2026-12-14T08:00:00Z",
+    "rangeEnd": "2026-12-19T08:00:00Z",
+    "playback": {
+      "playing": false,
+      "sliderMs": 200,
+      "minSliderMs": 200
+    }
+  },
+  "axes": {
+    "fixed": true,
+    "min": 0,
+    "max": 100,
+    "unit": "%"
+  },
+  "legend": [
+    {
+      "id": "decision",
+      "label": "Decision",
+      "kind": "decision"
+    },
+    {
+      "id": "gap",
+      "label": "Gap",
+      "kind": "gap"
+    },
+    {
+      "id": "result",
+      "label": "Result",
+      "kind": "result"
+    },
+    {
+      "id": "history",
+      "label": "History",
+      "kind": "history"
+    }
+  ],
+  "participants": [
+    {
+      "id": "human:owner",
+      "role": "owner"
+    },
+    {
+      "id": "agent:builder",
+      "role": "builder"
+    },
+    {
+      "id": "agent:validator",
+      "role": "reviewer"
+    }
+  ],
+  "series": [
+    {
+      "timestamp": "2026-12-14T09:00:00Z",
+      "value": 10,
+      "state": "observed"
+    },
+    {
+      "timestamp": "2026-12-14T18:00:00Z",
+      "value": 25,
+      "state": "observed"
+    },
+    {
+      "timestamp": "2026-12-15T18:00:00Z",
+      "value": 45,
+      "state": "observed"
+    },
+    {
+      "timestamp": "2026-12-16T09:30:00Z",
+      "value": 35,
+      "state": "observed"
+    },
+    {
+      "timestamp": "2026-12-16T18:00:00Z",
+      "value": null,
+      "state": "missing"
+    },
+    {
+      "timestamp": "2026-12-17T11:00:00Z",
+      "value": 70,
+      "state": "observed"
+    },
+    {
+      "timestamp": "2026-12-18T12:00:00Z",
+      "value": 80,
+      "state": "observed"
+    }
+  ],
+  "events": [
+    {
+      "id": "ev-01",
+      "timestamp": "2026-12-14T08:30:00Z",
+      "kind": "history",
+      "participantId": "human:owner",
+      "summary": "First conversation about a quote form for a CNC shop"
+    },
+    {
+      "id": "ev-02",
+      "timestamp": "2026-12-14T09:10:00Z",
+      "kind": "gap",
+      "participantId": "human:owner",
+      "summary": "Nobody knows who confirms the dimensions"
+    },
+    {
+      "id": "ev-03",
+      "timestamp": "2026-12-14T11:00:00Z",
+      "kind": "decision",
+      "participantId": "human:owner",
+      "summary": "An offer shows a delivery time only when the capacity is confirmed"
+    },
+    {
+      "id": "ev-04",
+      "timestamp": "2026-12-15T10:00:00Z",
+      "kind": "history",
+      "participantId": "agent:builder",
+      "summary": "Work on the data format starts"
+    },
+    {
+      "id": "ev-05",
+      "timestamp": "2026-12-15T15:20:00Z",
+      "kind": "result",
+      "participantId": "agent:builder",
+      "summary": "Typed and recorded interviews give the same facts"
+    },
+    {
+      "id": "ev-06",
+      "timestamp": "2026-12-16T09:00:00Z",
+      "kind": "gap",
+      "participantId": "agent:validator",
+      "summary": "A length estimated from a video was accepted as measured"
+    },
+    {
+      "id": "ev-07",
+      "timestamp": "2026-12-16T13:45:00Z",
+      "kind": "decision",
+      "participantId": "human:owner",
+      "summary": "A length counts only when somebody measured it"
+    },
+    {
+      "id": "ev-08",
+      "timestamp": "2026-12-17T10:30:00Z",
+      "kind": "result",
+      "participantId": "agent:validator",
+      "summary": "Check of the corrected rule passed"
+    },
+    {
+      "id": "ev-09",
+      "timestamp": "2026-12-18T12:00:00Z",
+      "kind": "gap",
+      "participantId": "human:owner",
+      "summary": "The retention time of recordings is not decided"
+    },
+    {
+      "id": "ev-10",
+      "timestamp": "2026-12-18T12:05:00Z",
+      "kind": "decision",
+      "participantId": "human:owner",
+      "summary": "Recordings are deleted at a limit that the owner sets"
+    }
+  ],
+  "radar": {
+    "fixedScale": true,
+    "dimensions": [
+      {
+        "name": "scope",
+        "value": 80,
+        "state": "observed"
+      },
+      {
+        "name": "evidence",
+        "value": 70,
+        "state": "observed"
+      },
+      {
+        "name": "agreement",
+        "value": 90,
+        "state": "observed"
+      },
+      {
+        "name": "cost",
+        "value": null,
+        "state": "missing"
+      },
+      {
+        "name": "access",
+        "value": 60,
+        "state": "observed"
+      }
+    ]
+  },
+  "isEvidence": false,
+  "executionAuthorized": false
+}
