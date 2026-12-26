@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src @@SCRIPT_HASH@@; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Conversation Atlas</title>
+<style>
+:root {
+  color-scheme: light;
+  --page: #f6f6f4; --surface: #ffffff; --ink: #191919; --ink-2: #666666; --line: #dedede; --hatch: #b5b5b5;
+  --decision: #257de0; --gap: #f47230; --result: #00b894; --history: #7a7a7a;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --page: #101010; --surface: #191919; --ink: #efefef; --ink-2: #9c9c9c; --line: #383838; --hatch: #5c5c5c;
+    --decision: #338ced; --gap: #e76624; --result: #00a888; --history: #8f8f8f;
+  }
+}
+* { box-sizing: border-box; }
+body { margin: 0; padding: 16px; background: var(--page); color: var(--ink); font: 15px/1.45 system-ui, sans-serif; }
+header, .bar, #notice { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin-bottom: 12px; }
+h1 { font-size: 20px; margin: 0; overflow-wrap: anywhere; }
+h2 { font-size: 15px; margin: 0 0 8px; }
+.muted { color: var(--ink-2); }
+#notice { padding: 8px 12px; border: 1px solid var(--line); border-left: 4px solid var(--ink); border-radius: 6px; background: var(--surface); }
+button, input[type="datetime-local"] { font: inherit; color: inherit; background: var(--surface); border: 1px solid var(--line); border-radius: 6px; padding: 5px 10px; }
+button { cursor: pointer; }
+button[aria-pressed="true"] { background: var(--ink); color: var(--surface); border-color: var(--ink); }
+button[data-kind][aria-pressed="false"] { opacity: .5; text-decoration: line-through; }
+button[data-kind] { background: var(--surface); color: var(--ink); border-color: var(--line); display: inline-flex; align-items: center; gap: 6px; }
+:focus-visible { outline: 2px solid var(--decision); outline-offset: 2px; }
+.group { display: inline-flex; flex-wrap: wrap; gap: 4px; align-items: center; }
+#seek { flex: 1 1 260px; min-width: 0; accent-color: var(--ink); }
+#clock { font-variant-numeric: tabular-nums; min-width: 11em; }
+main { display: grid; gap: 12px; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; }
+main[data-layout="presentation_70_30"] { grid-template-columns: minmax(0, 7fr) minmax(0, 3fr); }
+section { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 12px; min-width: 0; }
+.side { display: grid; gap: 12px; }
+svg { display: block; width: 100%; overflow: visible; }
+#chart { margin-top: 12px; }
+svg text { fill: var(--ink-2); font-size: 12px; }
+svg text.strong { fill: var(--ink); }
+#value { font-size: 34px; font-weight: 600; line-height: 1.1; }
+dl { margin: 8px 0 0; display: grid; gap: 8px; }
+dt { display: flex; align-items: center; gap: 6px; font-weight: 600; }
+dd { margin: 0 0 0 20px; overflow-wrap: anywhere; }
+#tip { position: fixed; pointer-events: none; z-index: 2; max-width: 300px; padding: 6px 10px; background: var(--ink); color: var(--surface); border-radius: 6px; font-size: 13px; overflow-wrap: anywhere; }
+#tip b { display: block; }
+details { margin-top: 12px; }
+.scroll { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; margin-top: 8px; }
+th, td { text-align: left; padding: 4px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
+[hidden] { display: none !important; }
+@media (max-width: 760px) { main, main[data-layout="presentation_70_30"] { grid-template-columns: minmax(0, 1fr); } }
+</style>
+</head>
+<body>
+<header><h1 id="title"></h1><span class="muted" id="period"></span></header>
+<div id="notice" role="status"></div>
+<div class="bar">
+  <span class="group" id="layouts"></span>
+  <span class="group" id="scales"></span>
+  <span class="group"><label><span data-text="from"></span> <input type="datetime-local" id="from"></label>
+  <label><span data-text="to"></span> <input type="datetime-local" id="to"></label>
+  <button type="button" id="whole" data-text="whole"></button></span>
+</div>
+<div class="bar">
+  <button type="button" id="play"></button>
+  <input type="range" id="seek" min="0" max="1000" step="1">
+  <output id="clock" for="seek"></output>
+</div>
+<main id="main">
+  <section><h2 data-text="timeline"></h2><div class="group" id="legend"></div><svg id="chart" role="group"></svg></section>
+  <div class="side">
+    <section><h2 data-text="state"></h2><div id="value"></div><div class="muted" id="value-note"></div><dl id="kinds"></dl></section>
+    <section><h2 data-text="radar"></h2><svg id="radar" role="img"></svg></section>
+  </div>
+</main>
+<details><summary data-text="table"></summary><div class="scroll"><table id="table"></table></div></details>
+<p class="muted" data-text="disclaimer"></p>
+<div id="tip" role="tooltip" hidden></div>
+<script type="application/json" id="view">@@VIEW@@</script>
+<script>@@SCRIPT@@</script>
+</body>
+</html>
