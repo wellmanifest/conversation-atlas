@@ -1,0 +1,83 @@
+{
+  "schema": "new-project.intent/v3",
+  "ticket": "ticket-011",
+  "summary": "Add read-only DockURI operations catalog for Conversation Atlas",
+  "workstream": "integration",
+  "classification": {
+    "kind": "FEATURE",
+    "priority": "P1",
+    "origin": "requested"
+  },
+  "allowedPaths": [
+    "project/ticket-011/**",
+    "TODO.md",
+    "project/TICKETS.md",
+    "operations/dockuri.json"
+  ],
+  "forbiddenPaths": [
+    "project/ticket-*/user-*.md"
+  ],
+  "stacks": [],
+  "dependsOn": [],
+  "conflictsWith": [],
+  "integrationTicket": null,
+  "delivery": {
+    "acceptedBaseSha": "8b081e2ff61ed6fb95753055d2630bf9d164393f",
+    "targetBranch": "main",
+    "outcome": "Declare closed read-only DockURI catalog manifest operations/dockuri.json binding 4 existing Conversation Atlas pure callables without granting execution, import, approval, or publication authority.",
+    "nonGoals": [
+      "Modifying src/urtlog_projector.py, standard/journal_projection.py, standard/atlas_view_check.py, or schemas/conversation-atlas-view.schema.json.",
+      "Adding a third projector or creating new canonical Atlas IDs.",
+      "Granting execution, auto-import, approval, or publication authority."
+    ],
+    "complexity": "S",
+    "estimatedMinutes": 15,
+    "budgets": {
+      "maxImplementationFiles": 1,
+      "maxAffectedComponents": 1,
+      "maxPublicInterfaceChanges": 1,
+      "maxRuntimeDependencies": 0
+    },
+    "architecture": {
+      "status": "accepted",
+      "decision": "Add operations/dockuri.json (wellmanifest.dockuri/manifest/v1, catalog_only_no_execution_grant, grants_execution_authority=false) cataloging the 4 existing pure callables using closed input/output schemas and zero new runtime dependencies.",
+      "components": [
+        {
+          "name": "dockuri-manifest",
+          "paths": [
+            "operations/dockuri.json"
+          ]
+        }
+      ],
+      "responsibilityChanges": false,
+      "interfaceChanges": [
+        "Add read-only operations/dockuri.json catalog declaring proc://wellmanifest-conversation-atlas/.../v1 URIs."
+      ],
+      "dataChanges": [],
+      "ui": {
+        "impact": "none",
+        "states": [],
+        "evidence": []
+      },
+      "rollback": "Revert the merge commit."
+    },
+    "runtimeDependencies": [],
+    "validation": [
+      {
+        "criterion": "AC-01",
+        "commands": [
+          "PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s tests -v"
+        ],
+        "evidence": "All existing tests pass with zero failures and zero skips."
+      },
+      {
+        "criterion": "AC-02",
+        "commands": [
+          "wellman check",
+          "PYTHONDONTWRITEBYTECODE=1 ./project/governance-check.sh"
+        ],
+        "evidence": "Zero wellman errors and GOV-PASS."
+      }
+    ]
+  }
+}
