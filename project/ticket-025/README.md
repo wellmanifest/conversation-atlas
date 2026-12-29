@@ -13,7 +13,11 @@ two README previews revealed an order-dependent metadata conflict on #24.
 Restrict the repair to the existing InterSystem qualifier and its unit tests.
 Reject mismatched provenance on otherwise identical artifacts. Keep unrelated
 entries, the current result schema and all advisory-only authority limits.
-No import, export, execution of document content, publication or merge.
+No import, export or execution of document content.
+
+On 2026-12-29 the owner authorized this change for protected review and
+merge into `main`. The independent Validator must approve the exact head.
+The request excludes releases and deployment.
 
 ## Acceptance criteria
 
@@ -28,7 +32,7 @@ covers overlapping claims on two paths. Across 24 permutations the full
 report went from six distinct results to one HOLD with no disputed rows.
 The 63-test project suite passed on Python 3.11 with no skips. All three
 sealed comparison sets (8 Registry inputs, 2 previews, and both together)
-retained the original report and Markdown bytes. Local review only.
+retained the original report and Markdown bytes.
 
 ## Tracking boundary
 
