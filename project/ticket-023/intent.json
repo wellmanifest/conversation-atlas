@@ -1,0 +1,85 @@
+{
+  "schema": "new-project.intent/v3",
+  "ticket": "ticket-023",
+  "summary": "Add drift/source labels, scoped license/visibility, and non-executable Markdown guard to intersystem projection",
+  "workstream": "application",
+  "classification": {
+    "kind": "FEATURE",
+    "priority": "P1",
+    "origin": "requested"
+  },
+  "allowedPaths": [
+    "project/ticket-023/**",
+    "TODO.md",
+    "project/TICKETS.md",
+    "src/intersystem_artifact_projection.py",
+    "tests/test_intersystem_artifact_projection.py"
+  ],
+  "forbiddenPaths": [
+    "project/ticket-*/user-*.md"
+  ],
+  "stacks": [],
+  "dependsOn": [],
+  "conflictsWith": [],
+  "integrationTicket": null,
+  "delivery": {
+    "acceptedBaseSha": "c4cd74f25c2784cc0dcdf9a0ee9f0d072c13f19d",
+    "targetBranch": "main",
+    "outcome": "Extend src/intersystem_artifact_projection.py with optional source_label, license, visibility (fail-closed enum), baseline_sha256 drift classification (MATCH/DRIFTED/UNTRACKED), and non-executable Markdown guard outside fenced code blocks, updating render_intersystem_markdown deterministically while remaining 100% backwards compatible and preserving HOLD invariants.",
+    "nonGoals": [
+      "Breaking existing project_intersystem_artifacts callers or DockURI manifest schema.",
+      "Writing files, publishing externally, or touching foreign worktrees ticket-010/ticket-019."
+    ],
+    "complexity": "S",
+    "estimatedMinutes": 15,
+    "budgets": {
+      "maxImplementationFiles": 2,
+      "maxAffectedComponents": 1,
+      "maxPublicInterfaceChanges": 1,
+      "maxRuntimeDependencies": 0
+    },
+    "architecture": {
+      "status": "accepted",
+      "decision": "Add pure stdlib optional metadata fields and fail-closed non-executable Markdown validation inside src/intersystem_artifact_projection.py with unit tests in tests/test_intersystem_artifact_projection.py.",
+      "components": [
+        {
+          "name": "intersystem-artifact-projection",
+          "paths": [
+            "src/intersystem_artifact_projection.py",
+            "tests/test_intersystem_artifact_projection.py"
+          ]
+        }
+      ],
+      "responsibilityChanges": false,
+      "interfaceChanges": [
+        "Optional artifact input keys: source_label, license, visibility, baseline_sha256; output keys: drift_summary, visibility_scope, license_scope, non_executable_markdown."
+      ],
+      "dataChanges": [],
+      "ui": {
+        "impact": "none",
+        "states": [],
+        "evidence": []
+      },
+      "rollback": "Revert the merge commit."
+    },
+    "runtimeDependencies": [],
+    "validation": [
+      {
+        "criterion": "AC-01",
+        "commands": [
+          "PYTHONDONTWRITEBYTECODE=1 python3 -B -m unittest tests/test_intersystem_artifact_projection.py -v",
+          "PYTHONDONTWRITEBYTECODE=1 python3 -B -m unittest discover -s tests -q"
+        ],
+        "evidence": "All tests pass with backwards compatibility and fail-closed negative coverage."
+      },
+      {
+        "criterion": "AC-02",
+        "commands": [
+          "wellman check",
+          "PYTHONDONTWRITEBYTECODE=1 ./project/governance-check.sh"
+        ],
+        "evidence": "0 wellman errors and GOV-PASS."
+      }
+    ]
+  }
+}

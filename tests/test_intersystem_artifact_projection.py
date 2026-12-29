@@ -190,6 +190,86 @@ class IntersystemArtifactProjectionTests(unittest.TestCase):
         )
         self.assertTrue(ok["valid"], ok["findings"])
 
+    def test_source_label_license_visibility_and_drift_tracking(self) -> None:
+        item_a = _input_item(
+            repo="uritime/urireactor",
+            rel_path="docs/README.md",
+            artifact_id="urireactor:docs-readme",
+            content_text="# Reactor\n",
+            source_label="uritime/urireactor@39d5116",
+            license="Apache-2.0",
+            visibility="public",
+            baseline_sha256=_sha("# Reactor\n"),
+        )
+        item_b = _input_item(
+            repo="wellmanifest/scope",
+            rel_path="docs/README.md",
+            artifact_id="scope:docs-readme",
+            content_text="# Scope v2\n",
+            source_label="wellmanifest/scope@fdf2631",
+            license="Apache-2.0",
+            visibility="public",
+            baseline_sha256=_sha("# Scope v1\n"),
+        )
+        res_ab = project_intersystem_artifacts(
+            projection_id="r660-labels-drift",
+            approved_inputs=[item_a, item_b],
+        )
+        res_ba = project_intersystem_artifacts(
+            projection_id="r660-labels-drift",
+            approved_inputs=[item_b, item_a],
+        )
+        self.assertTrue(res_ab["valid"], res_ab["findings"])
+        self.assertEqual(res_ab["drift_summary"], {"match": 1, "drifted": 1, "untracked": 0})
+        self.assertEqual(res_ab["visibility_scope"], ["public"])
+        self.assertEqual(res_ab["license_scope"], ["Apache-2.0"])
+        self.assertIs(res_ab["non_executable_markdown"], True)
+        self.assertEqual(res_ab["rendered_markdown"], res_ba["rendered_markdown"])
+        self.assertIn("| Source Label | License | Visibility | Drift |", res_ab["rendered_markdown"])
+        self.assertIn("`uritime/urireactor@39d5116`", res_ab["rendered_markdown"])
+        self.assertIn("`MATCH`", res_ab["rendered_markdown"])
+        self.assertIn("`DRIFTED`", res_ab["rendered_markdown"])
+
+    def test_rejects_invalid_visibility_and_bad_baseline_digest(self) -> None:
+        res = project_intersystem_artifacts(
+            projection_id="r660-bad-meta",
+            approved_inputs=[
+                _input_item(artifact_id="a1", visibility="world-writable"),
+                _input_item(artifact_id="a2", rel_path="docs/b.md", baseline_sha256="not-a-sha256"),
+            ],
+        )
+        self.assertFalse(res["valid"])
+        self.assertEqual(res["status"], "HOLD")
+        self.assertIn("invalid_artifact_visibility", res["findings"])
+        self.assertIn("invalid_baseline_digest", res["findings"])
+
+    def test_rejects_executable_markdown_while_allowing_fenced_code(self) -> None:
+        bad = project_intersystem_artifacts(
+            projection_id="r660-exec-md",
+            approved_inputs=[
+                _input_item(
+                    artifact_id="a1",
+                    content_text="Hello <script>alert(1)</script> [click](javascript:alert(1))\n",
+                ),
+            ],
+        )
+        self.assertFalse(bad["valid"])
+        self.assertEqual(bad["status"], "HOLD")
+        self.assertIs(bad["non_executable_markdown"], False)
+        self.assertIn("executable_markdown_forbidden", bad["findings"])
+
+        safe = project_intersystem_artifacts(
+            projection_id="r660-fenced-md",
+            approved_inputs=[
+                _input_item(
+                    artifact_id="a2",
+                    content_text="Docs example:\n```html\n<script>demo()</script>\n```\n",
+                ),
+            ],
+        )
+        self.assertTrue(safe["valid"], safe["findings"])
+        self.assertIs(safe["non_executable_markdown"], True)
+
 
 if __name__ == "__main__":
     unittest.main()
