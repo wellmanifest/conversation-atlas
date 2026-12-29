@@ -6,7 +6,6 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
-import re
 import sys
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
@@ -17,20 +16,16 @@ if str(STANDARD_DIR) not in sys.path:
     sys.path.insert(0, str(STANDARD_DIR))
 
 from atlas_view_check import validate_view
+from redaction_core import (
+    EMAIL_RE,  # noqa: F401
+    PHONE_RE,  # noqa: F401
+    SECRET_PATTERNS,  # noqa: F401
+    redact_summary,
+)
 
 PROJECTION_SCHEMA = "wellmanifest.conversation-atlas/urtlog-projection/v1"
 REPORT_SCHEMA = "wellmanifest.conversation-atlas/projection-report/v1"
 VIEW_SCHEMA = "wellmanifest.conversation-atlas/view/v1"
-
-SECRET_PATTERNS = (
-    re.compile(r"\bsk-[A-Za-z0-9_-]{16,}\b"),
-    re.compile(r"\bghp_[A-Za-z0-9]{20,}\b"),
-    re.compile(r"\bgho_[A-Za-z0-9]{20,}\b"),
-    re.compile(r"\bAKIA[0-9A-Z]{16}\b"),
-    re.compile(r"-----BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY-----"),
-)
-EMAIL_RE = re.compile(r"\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b")
-PHONE_RE = re.compile(r"(?<!\w)(?:\+?\d[\d\s\-()]{7,}\d)(?!\w)")
 
 PRIVATE_KEYS = frozenset(
     {
@@ -72,20 +67,6 @@ def _parse_ts(value: str) -> datetime:
 
 def _format_utc(dt: datetime) -> str:
     return dt.astimezone(timezone.utc).isoformat(timespec="milliseconds").replace("+00:00", "Z")
-
-
-def redact_summary(text: str) -> tuple[str, int]:
-    """Replace secret literals, emails, and phone numbers with [REDACTED]."""
-    redactions = 0
-    sanitized = str(text)
-    for pattern in SECRET_PATTERNS:
-        sanitized, count = pattern.subn("[REDACTED]", sanitized)
-        redactions += count
-    sanitized, count = EMAIL_RE.subn("[REDACTED]", sanitized)
-    redactions += count
-    sanitized, count = PHONE_RE.subn("[REDACTED]", sanitized)
-    redactions += count
-    return sanitized, redactions
 
 
 def _strip_private_fields(obj: Any) -> tuple[Any, int]:
