@@ -240,7 +240,26 @@
         "required": ["projection_id", "approved_inputs"],
         "properties": {
           "projection_id": {"type": "string"},
-          "approved_inputs": {"type": "array", "items": {"type": "object"}}
+          "approved_inputs": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "repo": {"description": "Owner and repository name."},
+                "rel_path": {"description": "Artifact path relative to the repository root."},
+                "artifact_id": {"description": "Identifier scoped to this repository."},
+                "source_label": {"description": "Source of the artifact."},
+                "license": {"description": "License of this specific artifact."},
+                "visibility": {"description": "Visibility of this artifact, independent of publication authority."},
+                "approval_ref": {"description": "Reference for the input review, without execution authority."},
+                "approved": {"description": "Boolean input review flag."},
+                "content_text": {"description": "Optional inert UTF-8 content."},
+                "content_sha256": {"description": "SHA-256 of content, required when content_text is absent."},
+                "expected_sha256": {"description": "Optional trusted expected SHA-256 checked against the input."},
+                "baseline_sha256": {"description": "Optional comparison digest for drift reporting."}
+              }
+            }
+          }
         }
       },
       "outputSchema": {
@@ -280,8 +299,35 @@
           "artifact_count": {"type": "integer", "minimum": 0},
           "distinct_repo_count": {"type": "integer", "minimum": 0},
           "deduplicated_count": {"type": "integer", "minimum": 0},
-          "artifacts": {"type": "array", "items": {"type": "object"}},
-          "cross_repo_shared_paths": {"type": "array", "items": {"type": "object"}},
+          "artifacts": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "repo": {"description": "Owner and repository name."},
+                "rel_path": {"description": "Artifact path relative to the repository root."},
+                "artifact_id": {"description": "Identifier scoped to this repository."},
+                "source_label": {"description": "Source of the artifact."},
+                "license": {"description": "License of this specific artifact."},
+                "visibility": {"description": "Visibility of this artifact, independent of publication authority."},
+                "approval_ref": {"description": "Reference for the input review, without execution authority."},
+                "drift_status": {"description": "Comparison with the baseline, if supplied."},
+                "byte_sha256": {"description": "Normalized SHA-256 of the artifact bytes."}
+              }
+            }
+          },
+          "cross_repo_shared_paths": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "rel_path": {"description": "Path shared by multiple repositories."},
+                "repos": {"description": "Sorted repository names."},
+                "distinct_byte_digests": {"description": "Number of distinct SHA-256 values at this path."},
+                "status": {"description": "Qualification of the shared path across repositories."}
+              }
+            }
+          },
           "drift_summary": {
             "type": "object",
             "additionalProperties": false,
