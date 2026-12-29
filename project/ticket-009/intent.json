@@ -1,0 +1,92 @@
+{
+  "schema": "new-project.intent/v3",
+  "ticket": "ticket-009",
+  "summary": "Project anonymized URTLog journals to Conversation Atlas views",
+  "workstream": "application",
+  "classification": {
+    "kind": "FEATURE",
+    "priority": "P0",
+    "origin": "requested"
+  },
+  "allowedPaths": [
+    "project/ticket-009/**",
+    "TODO.md",
+    "project/TICKETS.md",
+    "standard/journal_projection.py",
+    "tests/test_journal_projection.py"
+  ],
+  "forbiddenPaths": [
+    "project/ticket-*/user-*.md"
+  ],
+  "stacks": [],
+  "dependsOn": [],
+  "conflictsWith": [],
+  "integrationTicket": null,
+  "delivery": {
+    "acceptedBaseSha": "b0d4fea864632c2f922996903d93b6b9749e3a54",
+    "targetBranch": "main",
+    "outcome": "Deterministic, fail-closed projection of anonymized, authorized URTLog-style journal events into valid wellmanifest.conversation-atlas/view/v1 documents with idempotent id/seq dedupe, conflict and gap HOLD, incremental cursor+SHA checkpoints, topic revision invalidation, consent/STOP enforcement, privacy redaction, and separate read/export/execution permissions.",
+    "nonGoals": [
+      "Do not export raw conversations, transcripts, PII, or secrets.",
+      "Do not grant execution authority or mutate schemas/conversation-atlas-view.schema.json.",
+      "Do not create new canonical Atlas IDs or modify existing viewer/validator files."
+    ],
+    "complexity": "M",
+    "estimatedMinutes": 35,
+    "budgets": {
+      "maxImplementationFiles": 2,
+      "maxAffectedComponents": 1,
+      "maxPublicInterfaceChanges": 1,
+      "maxRuntimeDependencies": 0
+    },
+    "architecture": {
+      "status": "accepted",
+      "decision": "Add standard/journal_projection.py reusing standard/atlas_view_check.py (validate_view, load_strict_json) with zero new runtime dependencies and comprehensive zero-skip unit and end-to-end viewer build tests in tests/test_journal_projection.py.",
+      "components": [
+        {
+          "name": "journal-projection",
+          "paths": [
+            "standard/journal_projection.py",
+            "tests/test_journal_projection.py"
+          ]
+        }
+      ],
+      "responsibilityChanges": false,
+      "interfaceChanges": [
+        "Add standard/journal_projection.py library API (project_journal) and CLI."
+      ],
+      "dataChanges": [],
+      "ui": {
+        "impact": "none",
+        "states": [],
+        "evidence": []
+      },
+      "rollback": "Revert the merge commit."
+    },
+    "runtimeDependencies": [],
+    "validation": [
+      {
+        "criterion": "AC-01",
+        "commands": [
+          "PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s tests -v"
+        ],
+        "evidence": "All existing and new projection/browser tests pass with zero skipped tests."
+      },
+      {
+        "criterion": "AC-02",
+        "commands": [
+          "ruff check standard/journal_projection.py tests/test_journal_projection.py"
+        ],
+        "evidence": "Zero ruff errors on new files."
+      },
+      {
+        "criterion": "AC-03",
+        "commands": [
+          "PYTHONDONTWRITEBYTECODE=1 python3 -m compileall -q standard src tests",
+          "PYTHONDONTWRITEBYTECODE=1 ./project/governance-check.sh"
+        ],
+        "evidence": "Clean compileall and GOV-PASS."
+      }
+    ]
+  }
+}
