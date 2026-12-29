@@ -215,10 +215,8 @@ def project_intersystem_artifacts(
         findings,
     )
 
-    by_repo_path: dict[tuple[str, str], dict[str, Any]] = {}
-    by_repo_id: dict[tuple[str, str], str] = {}
-    accepted: list[dict[str, Any]] = []
-    deduplicated_count = 0
+    by_path: dict[tuple[str, str], list[tuple[dict[str, Any], str | None]]] = {}
+    paths_by_id: dict[tuple[str, str], set[str]] = {}
 
     for raw in raw_items:
         if not isinstance(raw, Mapping):
@@ -299,6 +297,7 @@ def project_intersystem_artifacts(
             _add_finding(findings, "invalid_artifact_input")
             continue
 
+        norm_baseline = None
         if raw_baseline_sha256 is None:
             drift_status = "UNTRACKED"
         else:
@@ -317,27 +316,6 @@ def project_intersystem_artifacts(
         repo = raw_repo.strip()
         artifact_id = raw_id.strip()
         norm_approval = approval_ref.strip()
-        rp_key = (repo, norm_path)
-        rid_key = (repo, artifact_id)
-
-        existing_rp = by_repo_path.get(rp_key)
-        if existing_rp is not None:
-            if (
-                existing_rp["byte_sha256"] == norm_content_sha
-                and existing_rp["artifact_id"] == artifact_id
-            ):
-                deduplicated_count += 1
-            elif existing_rp["byte_sha256"] != norm_content_sha:
-                _add_finding(findings, "same_repo_path_byte_conflict")
-            else:
-                _add_finding(findings, "same_repo_path_id_conflict")
-            continue
-
-        existing_path_for_id = by_repo_id.get(rid_key)
-        if existing_path_for_id is not None and existing_path_for_id != norm_path:
-            _add_finding(findings, "same_repo_artifact_id_collision")
-            continue
-
         entry = {
             "repo": repo,
             "rel_path": norm_path,
@@ -349,11 +327,38 @@ def project_intersystem_artifacts(
             "byte_sha256": norm_content_sha,
             "approval_ref": norm_approval,
         }
-        by_repo_path[rp_key] = entry
-        by_repo_id[rid_key] = norm_path
-        accepted.append(entry)
 
-    accepted.sort(key=lambda a: (a["repo"], a["rel_path"], a["artifact_id"]))
+        by_path.setdefault((repo, norm_path), []).append((entry, norm_baseline))
+        paths_by_id.setdefault((repo, artifact_id), set()).add(norm_path)
+
+    # Resolve all claims before emitting a row. A rejected path can still
+    # reveal an ID collision on a second path, regardless of input order.
+    accepted = []
+    deduplicated_count = 0
+    for (repo, _path), claims in sorted(by_path.items()):
+        ids = {row["artifact_id"] for row, _ in claims}
+        conflicts = []
+        if len({row["byte_sha256"] for row, _ in claims}) > 1:
+            conflicts.append("same_repo_path_byte_conflict")
+        if len(ids) > 1:
+            conflicts.append("same_repo_path_id_conflict")
+        if any(len(paths_by_id[(repo, key)]) > 1 for key in ids):
+            conflicts.append("same_repo_artifact_id_collision")
+
+        # Compare normalized metadata and the baseline itself. Two different
+        # baseline digests can both have DRIFTED as their displayed status.
+        seen = {}
+        for row, baseline in claims:
+            identity = (row["artifact_id"], row["byte_sha256"])
+            if seen.setdefault(identity, (row, baseline)) != (row, baseline):
+                conflicts.append("same_repo_metadata_conflict")
+                break
+        if conflicts:
+            for code in conflicts:
+                _add_finding(findings, code)
+            continue
+        accepted.append(claims[0][0])
+        deduplicated_count += len(claims) - 1
 
     grouped_by_path: dict[str, list[dict[str, Any]]] = {}
     for entry in accepted:
