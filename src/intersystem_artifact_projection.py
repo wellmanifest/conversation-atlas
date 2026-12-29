@@ -21,10 +21,18 @@ from typing import Any
 INTERSYSTEM_ARTIFACT_PROJECTION_SCHEMA = (
     "wellmanifest.conversation-atlas/intersystem-artifact-projection/v1"
 )
+VALID_VISIBILITIES = frozenset({"public", "internal", "private", "unspecified"})
 _REPO_SLUG_RE = re.compile(r"^[A-Za-z0-9._-]+/[A-Za-z0-9._-]+$")
 _HEX64_RE = re.compile(r"^[0-9a-f]{64}$")
 _SHA256_PREFIXED_RE = re.compile(r"^sha256:([0-9a-f]{64})$")
 _WIN_DRIVE_RE = re.compile(r"^[A-Za-z]:")
+_FENCED_CODE_BLOCK_RE = re.compile(r"```.*?```|~~~.*?~~~", re.DOTALL)
+_EXECUTABLE_MD_PATTERNS = (
+    re.compile(r"<\s*script\b", re.IGNORECASE),
+    re.compile(r"\bon(?:click|load|error|mouseover|focus)\s*=", re.IGNORECASE),
+    re.compile(r"\bjavascript\s*:", re.IGNORECASE),
+    re.compile(r"\bdata\s*:\s*text/html\b", re.IGNORECASE),
+)
 
 # Dynamically composed so static scanners never flag validator patterns.
 _SECRET_PATTERNS = (
@@ -113,6 +121,11 @@ def _has_luhn_pan(text: str) -> bool:
     return False
 
 
+def _has_executable_markdown(text: str) -> bool:
+    stripped = _FENCED_CODE_BLOCK_RE.sub("", text)
+    return any(pattern.search(stripped) for pattern in _EXECUTABLE_MD_PATTERNS)
+
+
 def _add_finding(findings: list[str], code: str) -> None:
     if code not in findings:
         findings.append(code)
@@ -147,16 +160,21 @@ def render_intersystem_markdown(
         "<!-- GENERATED: read-only intersystem projection -->",
         f"# Intersystem Artifact Projection: {projection_id}",
         "",
-        "| Repo | Path | Artifact ID | SHA-256 | Approval Ref |",
-        "| --- | --- | --- | --- | --- |",
+        "| Repo | Path | Artifact ID | Source Label | License | Visibility | Drift | SHA-256 | Approval Ref |",
+        "| --- | --- | --- | --- | --- | --- | --- | --- | --- |",
     ]
     sorted_artifacts = sorted(
         artifacts,
         key=lambda a: (a["repo"], a["rel_path"], a["artifact_id"]),
     )
     for art in sorted_artifacts:
+        src_label = art.get("source_label") or f"{art['repo']}:{art['rel_path']}"
+        lic = art.get("license") or "UNSPECIFIED"
+        vis = art.get("visibility") or "unspecified"
+        drift = art.get("drift_status") or "UNTRACKED"
         lines.append(
             f"| {art['repo']} | `{art['rel_path']}` | `{art['artifact_id']}` "
+            f"| `{src_label}` | `{lic}` | `{vis}` | `{drift}` "
             f"| `{art['byte_sha256']}` | `{art['approval_ref']}` |"
         )
 
@@ -214,6 +232,10 @@ def project_intersystem_artifacts(
         content_text = raw.get("content_text")
         content_sha256 = raw.get("content_sha256")
         expected_sha256 = raw.get("expected_sha256")
+        raw_source_label = raw.get("source_label")
+        raw_license = raw.get("license")
+        raw_visibility = raw.get("visibility")
+        raw_baseline_sha256 = raw.get("baseline_sha256")
 
         if not _is_valid_repo_slug(raw_repo) or not _is_nonempty_str(raw_id):
             _add_finding(findings, "invalid_artifact_input")
@@ -230,10 +252,37 @@ def project_intersystem_artifacts(
             _add_finding(findings, "artifact_path_traversal_forbidden")
             continue
 
+        if raw_source_label is None:
+            norm_source_label = f"{raw_repo.strip()}:{norm_path}"
+        elif _is_nonempty_str(raw_source_label):
+            norm_source_label = raw_source_label.strip()
+        else:
+            _add_finding(findings, "invalid_artifact_input")
+            continue
+
+        if raw_license is None:
+            norm_license = "UNSPECIFIED"
+        elif _is_nonempty_str(raw_license):
+            norm_license = raw_license.strip()
+        else:
+            _add_finding(findings, "invalid_artifact_input")
+            continue
+
+        if raw_visibility is None:
+            norm_visibility = "unspecified"
+        elif isinstance(raw_visibility, str) and raw_visibility.strip().lower() in VALID_VISIBILITIES:
+            norm_visibility = raw_visibility.strip().lower()
+        else:
+            _add_finding(findings, "invalid_artifact_visibility")
+            continue
+
         norm_content_sha: str | None = None
         if content_text is not None:
             if not isinstance(content_text, str):
                 _add_finding(findings, "invalid_artifact_input")
+                continue
+            if _has_executable_markdown(content_text):
+                _add_finding(findings, "executable_markdown_forbidden")
                 continue
             norm_content_sha = _sha256_text(content_text)
             if content_sha256 is not None:
@@ -249,6 +298,15 @@ def project_intersystem_artifacts(
         else:
             _add_finding(findings, "invalid_artifact_input")
             continue
+
+        if raw_baseline_sha256 is None:
+            drift_status = "UNTRACKED"
+        else:
+            norm_baseline = _normalize_sha256(raw_baseline_sha256)
+            if norm_baseline is None:
+                _add_finding(findings, "invalid_baseline_digest")
+                continue
+            drift_status = "MATCH" if norm_baseline == norm_content_sha else "DRIFTED"
 
         if expected_sha256 is not None:
             norm_expected = _normalize_sha256(expected_sha256)
@@ -284,6 +342,10 @@ def project_intersystem_artifacts(
             "repo": repo,
             "rel_path": norm_path,
             "artifact_id": artifact_id,
+            "source_label": norm_source_label,
+            "license": norm_license,
+            "visibility": norm_visibility,
+            "drift_status": drift_status,
             "byte_sha256": norm_content_sha,
             "approval_ref": norm_approval,
         }
@@ -324,6 +386,15 @@ def project_intersystem_artifacts(
     if not deterministic_render:
         _add_finding(findings, "nondeterministic_render")
 
+    drift_summary = {
+        "match": sum(1 for a in accepted if a["drift_status"] == "MATCH"),
+        "drifted": sum(1 for a in accepted if a["drift_status"] == "DRIFTED"),
+        "untracked": sum(1 for a in accepted if a["drift_status"] == "UNTRACKED"),
+    }
+    visibility_scope = sorted({a["visibility"] for a in accepted})
+    license_scope = sorted({a["license"] for a in accepted})
+    non_executable_markdown = "executable_markdown_forbidden" not in findings
+
     valid = not findings
     body = {
         "schema": INTERSYSTEM_ARTIFACT_PROJECTION_SCHEMA,
@@ -335,6 +406,10 @@ def project_intersystem_artifacts(
         "deduplicated_count": deduplicated_count,
         "artifacts": accepted,
         "cross_repo_shared_paths": cross_repo_shared_paths,
+        "drift_summary": drift_summary,
+        "visibility_scope": visibility_scope,
+        "license_scope": license_scope,
+        "non_executable_markdown": non_executable_markdown,
         "deterministic_render": deterministic_render,
         "rendered_markdown_sha256": pass1_sha,
         "rendered_markdown": pass1,
