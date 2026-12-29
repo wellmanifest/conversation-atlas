@@ -1,0 +1,87 @@
+{
+  "schema": "new-project.intent/v3",
+  "ticket": "ticket-018",
+  "summary": "Publish versioned criterion evidence PR-9.json for AT-01",
+  "workstream": "application",
+  "classification": {
+    "kind": "FEATURE",
+    "priority": "P1",
+    "origin": "requested"
+  },
+  "allowedPaths": [
+    "project/ticket-018/**",
+    "TODO.md",
+    "project/TICKETS.md",
+    "docs/evidence/PR-9.json"
+  ],
+  "forbiddenPaths": [
+    "project/ticket-*/user-*.md"
+  ],
+  "stacks": [],
+  "dependsOn": [],
+  "conflictsWith": [],
+  "integrationTicket": null,
+  "delivery": {
+    "acceptedBaseSha": "8a8c4f60fa1658413fbc83edcdfc754ae1340d18",
+    "targetBranch": "main",
+    "outcome": "Publish versioned read-only criterion evidence docs/evidence/PR-9.json binding both wellmanifest/conversation-atlas/at-01 criteria to merged PR #3 (review PRR_kwDOWgucZ88AAAABhE4Qrg) and PR #9 (review PRR_kwDOWgucZ88AAAABhgPN1Q) without granting authority or formal acceptance.",
+    "nonGoals": [
+      "Modifying src/*, standard/*, operations/*, or tests/*.",
+      "Granting execution, import, or formal Atlas criterion acceptance authority.",
+      "Touching foreign worktree ticket-010."
+    ],
+    "complexity": "S",
+    "estimatedMinutes": 15,
+    "budgets": {
+      "maxImplementationFiles": 1,
+      "maxAffectedComponents": 1,
+      "maxPublicInterfaceChanges": 0,
+      "maxRuntimeDependencies": 0
+    },
+    "architecture": {
+      "status": "accepted",
+      "decision": "Add docs/evidence/PR-9.json using the existing wellmanifest.urg/criterion-evidence-record/v1alpha1 schema and pin src/viewer/build.py and standard/journal_projection.py SHA-256 digests.",
+      "components": [
+        {
+          "name": "conversation-atlas-at-01-criterion-evidence",
+          "paths": [
+            "docs/evidence/PR-9.json"
+          ]
+        }
+      ],
+      "responsibilityChanges": false,
+      "interfaceChanges": [],
+      "dataChanges": [],
+      "ui": {
+        "impact": "none",
+        "states": [],
+        "evidence": []
+      },
+      "rollback": "Revert the merge commit."
+    },
+    "runtimeDependencies": [],
+    "validation": [
+      {
+        "criterion": "AC-01",
+        "commands": [
+          "PYTHONDONTWRITEBYTECODE=1 python3 -B -c \"import hashlib,json,pathlib; p=pathlib.Path('docs/evidence/PR-9.json'); raw=p.read_text(); assert '/home/' not in raw; d=json.loads(raw); assert d['schema']=='wellmanifest.urg/criterion-evidence-record/v1alpha1'; [(_ for _ in ()).throw(AssertionError(k)) for k,v in d['fixture_files'].items() if hashlib.sha256(pathlib.Path(k).read_bytes()).hexdigest()!=v]; assert len(d['evidence_records'])==2 and all(r['authority'] is False and r['acceptance_granted'] is False and r['production_gate']=='HOLD' for r in d['evidence_records']); print('OK')\""
+        ],
+        "evidence": "Strict JSON, SHA-256 pins, distinct verifier, and HOLD flags verified."
+      },
+      {
+        "criterion": "AC-02",
+        "commands": [
+          "PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=. python3 -B -m unittest discover -s tests -v"
+        ],
+        "evidence": "47 tests OK."
+      },
+      {
+        "criterion": "AC-03",
+        "commands": [
+          "PYTHONDONTWRITEBYTECODE=1 ./project/governance-check.sh"
+        ],
+        "evidence": "GOV-PASS."
+      }
+    ]
+  }
+}
