@@ -3,8 +3,9 @@
 Complements tests/test_projector_parity.py (PR #10) without duplicating its scenarios:
 - Validates operations/dockuri.json (PR #11) strict JSON, authority flags, pure effects,
   secret-freedom, machine-local path freedom, and callable runtimeRefs.
-- Verifies symmetric secret/PII protection through shared standard/redaction_core.py
-  and pins residual synthetic-gap injection and REPORT_SCHEMA / digest format divergences
+- Verifies symmetric secret/PII protection through shared standard/redaction_core.py,
+  disjoint report schemas and digest normalization through standard/projection_core.py,
+  and DockURI outputSchema conformance while pinning residual synthetic-gap injection
   between src/urtlog_projector.py (PR #8) and standard/journal_projection.py (PR #9).
 """
 
@@ -23,6 +24,8 @@ sys.path.insert(0, str(ROOT / "src"))
 sys.path.insert(0, str(ROOT / "standard"))
 
 import journal_projection
+import jsonschema
+import projection_core
 
 import urtlog_projector
 
@@ -214,13 +217,17 @@ class ProjectorBoundaryDivergencePins(unittest.TestCase):
         self.assertIsNotNone(pr9_view)
         self.assertEqual([ev["id"] for ev in pr9_view["events"]], ["b-01", "b-03"])
 
-    def test_report_schema_collision_and_digest_prefix_divergence(self) -> None:
-        self.assertEqual(
+    def test_report_schemas_are_disjoint_and_digests_normalize_via_projection_core(self) -> None:
+        self.assertNotEqual(
             urtlog_projector.REPORT_SCHEMA,
             journal_projection.REPORT_SCHEMA,
         )
         self.assertEqual(
             urtlog_projector.REPORT_SCHEMA,
+            "wellmanifest.conversation-atlas/urtlog-parity-report/v1",
+        )
+        self.assertEqual(
+            journal_projection.REPORT_SCHEMA,
             "wellmanifest.conversation-atlas/projection-report/v1",
         )
 
@@ -232,12 +239,47 @@ class ProjectorBoundaryDivergencePins(unittest.TestCase):
             _pr9_single("Digest check", seq=1)
         )
 
-        # Bare 64-hex digest in PR #8 vs "sha256:"-prefixed digest in PR #9.
+        self.assertEqual(
+            pr8_report["schema"],
+            "wellmanifest.conversation-atlas/urtlog-parity-report/v1",
+        )
+        self.assertEqual(
+            pr9_report["schema"],
+            "wellmanifest.conversation-atlas/projection-report/v1",
+        )
+
+        # PR #8 keeps bare 64-hex viewSha256 for compatibility and adds viewSha256Prefixed.
         self.assertRegex(pr8_report["viewSha256"], HEX64_RE)
+        self.assertEqual(pr8_report["viewSha256Prefixed"], "sha256:" + pr8_report["viewSha256"])
         self.assertTrue(pr9_report["viewSha256"].startswith("sha256:"))
         self.assertRegex(pr9_report["viewSha256"].removeprefix("sha256:"), HEX64_RE)
 
-        # Incompatible top-level key sets sharing the same schema string.
+        # Shared normalization handles both bare and prefixed digests and fails closed on invalid input.
+        self.assertEqual(
+            projection_core.normalize_sha256_hex(pr9_report["viewSha256"]),
+            pr9_report["viewSha256"].removeprefix("sha256:"),
+        )
+        self.assertEqual(
+            projection_core.format_sha256_prefixed(pr8_report["viewSha256"]),
+            pr8_report["viewSha256Prefixed"],
+        )
+        self.assertEqual(
+            projection_core.format_sha256_prefixed(pr9_report["viewSha256"]),
+            pr9_report["viewSha256"],
+        )
+        with self.assertRaises(ValueError):
+            projection_core.normalize_sha256_hex("sha256:not-hex")
+        with self.assertRaises(ValueError):
+            projection_core.format_sha256_prefixed("ABCDEF" + ("0" * 58))
+        with self.assertRaises(TypeError):
+            projection_core.normalize_sha256_hex(123)  # type: ignore[arg-type]
+
+        # Ensure project_urtlog_records() remains strictly conformant with operations/dockuri.json.
+        manifest = _load_strict(MANIFEST_PATH)
+        op = next(item for item in manifest["operations"] if item["id"] == "project_urtlog_records")
+        jsonschema.validate(pr8, op["outputSchema"])
+
+        # Disjoint report schemas carry their own distinct top-level key sets.
         self.assertIn("eventCount", pr8_report)
         self.assertIn("holdReasons", pr8_report)
         self.assertNotIn("status", pr8_report)
