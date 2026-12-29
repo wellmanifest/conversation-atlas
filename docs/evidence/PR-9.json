@@ -1,0 +1,44 @@
+{
+  "schema": "wellmanifest.urg/criterion-evidence-record/v1alpha1",
+  "task_ref": "wellmanifest/conversation-atlas/at-01",
+  "repository": "wellmanifest/conversation-atlas",
+  "pr_number": 9,
+  "pr_url": "https://github.com/wellmanifest/conversation-atlas/pull/9",
+  "head_sha": "1c5b6d8a811224dee1893d72a4cd2d38ce1c1eab",
+  "merge_commit": "8b081e2ff61ed6fb95753055d2630bf9d164393f",
+  "review_id": "PRR_kwDOWgucZ88AAAABhgPN1Q",
+  "fixture_files": {
+    "src/viewer/build.py": "828967ee4ca4f38ef82b39320cdcc3d6d307370edb58522aacdbed8e51d4151d",
+    "standard/journal_projection.py": "e26f59f3be0f697f1330f4b03b75120dfa78c00030c3f3ff6cf998f5c178c7ca"
+  },
+  "evidence_records": [
+    {
+      "criterion_id": "wellmanifest/conversation-atlas/at-01#primary:3bb2f503d8626146",
+      "criterion_version": 1,
+      "criterion_sha256": "3bb2f503d86261469a611e6c8530dc2a7d7d1ba1ab322fe79e67a258db1331cd",
+      "inventory": "development/walidacja/r618/criterion-inventory.json",
+      "source": "github.com/wellmanifest/conversation-atlas/pull/3@00a739b66ea6fdaa9907ff5d902d9f9d8a54316d",
+      "observed_at": "2026-12-26T13:18:08Z",
+      "actor": "tom-sapletta-com",
+      "verifier_actor": "app/ifuri-validator-agent",
+      "verification_command": "PYTHONPATH=. python3 -m unittest discover -s tests -p 'test_viewer.py' -v",
+      "authority": false,
+      "acceptance_granted": false,
+      "production_gate": "HOLD"
+    },
+    {
+      "criterion_id": "wellmanifest/conversation-atlas/at-01#history-0:16906e0f6278fea1",
+      "criterion_version": 1,
+      "criterion_sha256": "16906e0f6278fea1eab90ace94c98e597f518fe3ad92bef85455eadaa682cc8c",
+      "inventory": "development/walidacja/r618/criterion-inventory.json",
+      "source": "github.com/wellmanifest/conversation-atlas/pull/9@8b081e2ff61ed6fb95753055d2630bf9d164393f",
+      "observed_at": "2026-12-29T10:21:04Z",
+      "actor": "tom-sapletta-com",
+      "verifier_actor": "app/ifuri-validator-agent",
+      "verification_command": "PYTHONPATH=. python3 -m unittest discover -s tests -p 'test_journal_projection.py' -v",
+      "authority": false,
+      "acceptance_granted": false,
+      "production_gate": "HOLD"
+    }
+  ]
+}
