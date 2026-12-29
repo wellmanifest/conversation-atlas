@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import argparse
-import hashlib
 import json
 import math
 import re
@@ -17,11 +16,16 @@ if _STD_DIR not in sys.path:
     sys.path.insert(0, _STD_DIR)
 
 from atlas_view_check import SCHEMA_PATH, load_strict_json, validate_view
+from projection_core import (
+    JOURNAL_REPORT_SCHEMA,
+    VIEW_SCHEMA,
+    canonical_json,
+    sha256_canonical_prefixed,
+)
 from redaction_core import contains_secret_or_pii
 
 JOURNAL_SCHEMA = "wellmanifest.conversation-atlas/journal-input/v1"
-REPORT_SCHEMA = "wellmanifest.conversation-atlas/projection-report/v1"
-VIEW_SCHEMA = "wellmanifest.conversation-atlas/view/v1"
+REPORT_SCHEMA = JOURNAL_REPORT_SCHEMA
 
 VALID_LAYOUTS = {"side_by_side", "presentation_70_30"}
 VALID_SCALES = {"hour", "day", "week", "month"}
@@ -106,11 +110,11 @@ DEFAULT_RADAR_DIMENSIONS = ["scope", "uncertainty"]
 
 
 def _canonical_json(value: Any) -> str:
-    return json.dumps(value, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
+    return canonical_json(value)
 
 
 def _sha256(value: Any) -> str:
-    return "sha256:" + hashlib.sha256(_canonical_json(value).encode("utf-8")).hexdigest()
+    return sha256_canonical_prefixed(value)
 
 
 def _is_finite_number(value: Any) -> bool:

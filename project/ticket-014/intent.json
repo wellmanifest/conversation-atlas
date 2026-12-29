@@ -1,0 +1,104 @@
+{
+  "schema": "new-project.intent/v3",
+  "ticket": "ticket-014",
+  "summary": "Resolve REPORT_SCHEMA collision and share canonical digest core across PR #8 and PR #9 projectors",
+  "workstream": "application",
+  "classification": {
+    "kind": "FEATURE",
+    "priority": "P1",
+    "origin": "requested"
+  },
+  "allowedPaths": [
+    "project/ticket-014/**",
+    "TODO.md",
+    "project/TICKETS.md",
+    "src/urtlog_projector.py",
+    "standard/journal_projection.py",
+    "standard/projection_core.py",
+    "tests/test_projector_parity_and_dockuri.py"
+  ],
+  "forbiddenPaths": [
+    "project/ticket-*/user-*.md"
+  ],
+  "stacks": [],
+  "dependsOn": [],
+  "conflictsWith": [],
+  "integrationTicket": null,
+  "delivery": {
+    "acceptedBaseSha": "404a95e3a25fd402d081624b5270fbc3f5f095b9",
+    "targetBranch": "main",
+    "outcome": "Extract pure-stdlib standard/projection_core.py sharing canonical JSON, schema constants, and SHA-256 digest normalization, assign disjoint REPORT_SCHEMA values to PR #8 and PR #9 projectors, and preserve 100% operations/dockuri.json outputSchema compatibility.",
+    "nonGoals": [
+      "Building a third projector.",
+      "Modifying operations/dockuri.json or project_urtlog_records() output shape.",
+      "Changing synthetic gap behavior or adding runtime dependencies."
+    ],
+    "complexity": "M",
+    "estimatedMinutes": 25,
+    "budgets": {
+      "maxImplementationFiles": 4,
+      "maxAffectedComponents": 2,
+      "maxPublicInterfaceChanges": 2,
+      "maxRuntimeDependencies": 0
+    },
+    "architecture": {
+      "status": "accepted",
+      "decision": "Share canonical_json, schema IDs, and SHA-256 helpers from standard/projection_core.py across src/urtlog_projector.py and standard/journal_projection.py without changing project_urtlog_records() output schema.",
+      "components": [
+        {
+          "name": "shared-projection-core-and-projectors",
+          "paths": [
+            "standard/projection_core.py",
+            "src/urtlog_projector.py",
+            "standard/journal_projection.py"
+          ]
+        },
+        {
+          "name": "parity-and-dockuri-tests",
+          "paths": [
+            "tests/test_projector_parity_and_dockuri.py"
+          ]
+        }
+      ],
+      "responsibilityChanges": false,
+      "interfaceChanges": [
+        "standard/projection_core.py: add shared pure-stdlib canonical JSON, schema IDs, and SHA-256 digest normalization helpers",
+        "src/urtlog_projector.py: emit urtlog-parity-report/v1 schema and viewSha256Prefixed in build_view_report_parity() while keeping project_urtlog_records() unchanged"
+      ],
+      "dataChanges": [],
+      "ui": {
+        "impact": "none",
+        "states": [],
+        "evidence": []
+      },
+      "rollback": "Revert the merge commit."
+    },
+    "runtimeDependencies": [],
+    "validation": [
+      {
+        "criterion": "AC-01",
+        "commands": [
+          "PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s tests -v"
+        ],
+        "evidence": "Disjoint report schema and shared projection_core tests pass."
+      },
+      {
+        "criterion": "AC-02",
+        "commands": [
+          "PYTHONDONTWRITEBYTECODE=1 python3 -m unittest tests/test_projector_parity_and_dockuri.py -v"
+        ],
+        "evidence": "viewSha256Prefixed emitted and project_urtlog_records passes DockURI outputSchema validation."
+      },
+      {
+        "criterion": "AC-03",
+        "commands": [
+          "node --test tests/viewer_model.test.cjs",
+          "ruff check standard/projection_core.py standard/journal_projection.py tests/test_projector_parity_and_dockuri.py",
+          "PYTHONDONTWRITEBYTECODE=1 ./project/governance-check.sh",
+          "wellman check"
+        ],
+        "evidence": "All checks pass with zero errors."
+      }
+    ]
+  }
+}

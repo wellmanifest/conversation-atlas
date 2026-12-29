@@ -4,7 +4,6 @@
 from __future__ import annotations
 
 import argparse
-import hashlib
 import json
 import sys
 from datetime import datetime, timedelta, timezone
@@ -16,6 +15,13 @@ if str(STANDARD_DIR) not in sys.path:
     sys.path.insert(0, str(STANDARD_DIR))
 
 from atlas_view_check import validate_view
+from projection_core import (
+    URTLOG_PARITY_REPORT_SCHEMA,
+    VIEW_SCHEMA,
+    canonical_json,
+    format_sha256_prefixed,
+    sha256_text,
+)
 from redaction_core import (
     EMAIL_RE,  # noqa: F401
     PHONE_RE,  # noqa: F401
@@ -24,8 +30,7 @@ from redaction_core import (
 )
 
 PROJECTION_SCHEMA = "wellmanifest.conversation-atlas/urtlog-projection/v1"
-REPORT_SCHEMA = "wellmanifest.conversation-atlas/projection-report/v1"
-VIEW_SCHEMA = "wellmanifest.conversation-atlas/view/v1"
+REPORT_SCHEMA = URTLOG_PARITY_REPORT_SCHEMA
 
 PRIVATE_KEYS = frozenset(
     {
@@ -50,11 +55,11 @@ INITIAL_CURSOR_SHA = "0" * 64
 
 
 def _sha256_text(text: str) -> str:
-    return hashlib.sha256(text.encode("utf-8")).hexdigest()
+    return sha256_text(text)
 
 
 def _canonical_json(obj: Any) -> str:
-    return json.dumps(obj, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
+    return canonical_json(obj)
 
 
 def _parse_ts(value: str) -> datetime:
@@ -545,6 +550,7 @@ def build_view_report_parity(projection: dict[str, Any]) -> dict[str, Any]:
         "schema": REPORT_SCHEMA,
         "viewId": view["viewId"],
         "viewSha256": projection["viewSha256"],
+        "viewSha256Prefixed": format_sha256_prefixed(projection["viewSha256"]),
         "eventCount": len(events),
         "eventCountsByKind": counts_by_kind,
         "participantIds": [p["id"] for p in view["participants"]],
