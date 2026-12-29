@@ -1,0 +1,106 @@
+{
+  "schema": "new-project.intent/v3",
+  "ticket": "ticket-013",
+  "summary": "Unify shared secret/PII redaction core and allow-export gate across PR #8 and PR #9 projectors",
+  "workstream": "application",
+  "classification": {
+    "kind": "FEATURE",
+    "priority": "P1",
+    "origin": "requested"
+  },
+  "allowedPaths": [
+    "project/ticket-013/**",
+    "TODO.md",
+    "project/TICKETS.md",
+    "src/urtlog_projector.py",
+    "standard/journal_projection.py",
+    "standard/redaction_core.py",
+    "tests/test_journal_projection.py",
+    "tests/test_projector_parity_and_dockuri.py"
+  ],
+  "forbiddenPaths": [
+    "project/ticket-*/user-*.md"
+  ],
+  "stacks": [],
+  "dependsOn": [],
+  "conflictsWith": [],
+  "integrationTicket": null,
+  "delivery": {
+    "acceptedBaseSha": "deebf9520b2cef6a28dbe35b32c7fdc669e277b4",
+    "targetBranch": "main",
+    "outcome": "Extract pure-stdlib standard/redaction_core.py shared by both PR #8 and PR #9 projectors and align --allow-export CLI gating on --report-out without creating a third projector.",
+    "nonGoals": [
+      "Building a third projector.",
+      "Changing projection-report/v1, view/v1 schemas, synthetic gap events, or viewSha256 prefix format.",
+      "Adding runtime dependencies."
+    ],
+    "complexity": "M",
+    "estimatedMinutes": 30,
+    "budgets": {
+      "maxImplementationFiles": 5,
+      "maxAffectedComponents": 2,
+      "maxPublicInterfaceChanges": 2,
+      "maxRuntimeDependencies": 0
+    },
+    "architecture": {
+      "status": "accepted",
+      "decision": "Share secret/PII regexes and helpers from standard/redaction_core.py across src/urtlog_projector.py and standard/journal_projection.py, and enforce --allow-export on --report-out when exportAllowed is false.",
+      "components": [
+        {
+          "name": "shared-redaction-and-projectors",
+          "paths": [
+            "standard/redaction_core.py",
+            "src/urtlog_projector.py",
+            "standard/journal_projection.py"
+          ]
+        },
+        {
+          "name": "projector-parity-and-cli-tests",
+          "paths": [
+            "tests/test_projector_parity_and_dockuri.py",
+            "tests/test_journal_projection.py"
+          ]
+        }
+      ],
+      "responsibilityChanges": false,
+      "interfaceChanges": [
+        "standard/redaction_core.py: add shared pure-stdlib redaction module exporting SECRET_PATTERNS, EMAIL_RE, PHONE_RE, SECRET_PII_PATTERNS, contains_secret_or_pii, redact_summary",
+        "standard/journal_projection.py: add --allow-export CLI flag gating --report-out when exportAllowed is false"
+      ],
+      "dataChanges": [],
+      "ui": {
+        "impact": "none",
+        "states": [],
+        "evidence": []
+      },
+      "rollback": "Revert the merge commit."
+    },
+    "runtimeDependencies": [],
+    "validation": [
+      {
+        "criterion": "AC-01",
+        "commands": [
+          "PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s tests -v"
+        ],
+        "evidence": "Symmetric redaction and ISO timestamp preservation tests pass."
+      },
+      {
+        "criterion": "AC-02",
+        "commands": [
+          "PYTHONDONTWRITEBYTECODE=1 python3 -m unittest tests/test_journal_projection.py -v"
+        ],
+        "evidence": "--report-out blocked without --allow-export and allowed with --allow-export."
+      },
+      {
+        "criterion": "AC-03",
+        "commands": [
+          "node --test tests/viewer_model.test.cjs",
+          "ruff check standard/redaction_core.py src/urtlog_projector.py standard/journal_projection.py tests/test_projector_parity_and_dockuri.py tests/test_journal_projection.py",
+          "PYTHONDONTWRITEBYTECODE=1 ./project/governance-check.sh",
+          "wellman check"
+        ],
+        "evidence": "All checks pass with zero errors."
+      }
+    ]
+  }
+}

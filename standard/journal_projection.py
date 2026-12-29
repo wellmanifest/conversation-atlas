@@ -17,6 +17,7 @@ if _STD_DIR not in sys.path:
     sys.path.insert(0, _STD_DIR)
 
 from atlas_view_check import SCHEMA_PATH, load_strict_json, validate_view
+from redaction_core import contains_secret_or_pii
 
 JOURNAL_SCHEMA = "wellmanifest.conversation-atlas/journal-input/v1"
 REPORT_SCHEMA = "wellmanifest.conversation-atlas/projection-report/v1"
@@ -93,12 +94,6 @@ DENIED_KEY_MARKERS = {
     "cookie",
 }
 
-SECRET_PII_RE = re.compile(
-    r"(?:ghp_[A-Za-z0-9]{10,}|github_pat_[A-Za-z0-9_]{10,}|sk-[A-Za-z0-9_-]{12,}"
-    r"|AKIA[0-9A-Z]{16}|Bearer\s+[A-Za-z0-9._\-]{8,}"
-    r"|-----BEGIN [A-Z ]*PRIVATE KEY-----"
-    r"|[A-Za-z0-9._%+\-]+@[A-Za-z0-9.\-]+\.[A-Za-z]{2,})"
-)
 SHA256_RE = re.compile(r"\Asha256:[a-f0-9]{64}\Z")
 
 DEFAULT_LEGEND = [
@@ -170,7 +165,7 @@ def _scan_sensitive(value: Any, path: str, findings: list[dict[str, str]]) -> No
     elif isinstance(value, list):
         for idx, item in enumerate(value):
             _scan_sensitive(item, f"{path}/{idx}", findings)
-    elif isinstance(value, str) and SECRET_PII_RE.search(value):
+    elif isinstance(value, str) and contains_secret_or_pii(value):
         findings.append(
             _finding("ATLAS-PROJ-REDACTION", "secret or PII pattern detected", path)
         )
@@ -901,6 +896,11 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--checkpoint", type=Path)
     parser.add_argument("--view-out", type=Path)
     parser.add_argument("--report-out", type=Path)
+    parser.add_argument(
+        "--allow-export",
+        action="store_true",
+        help="Explicitly authorize writing report output when exportAllowed is false",
+    )
     args = parser.parse_args(argv)
     try:
         journal = load_strict_json(args.journal)
@@ -920,7 +920,7 @@ def main(argv: list[str] | None = None) -> int:
                 _finding("ATLAS-PROJ-AUTH", "refusing to write --view-out without exportAllowed")
             )
             report["status"] = "HOLD"
-            if args.report_out is not None:
+            if args.report_out is not None and args.allow_export:
                 args.report_out.write_text(
                     json.dumps(report, indent=2, ensure_ascii=False) + "\n", encoding="utf-8"
                 )
@@ -930,6 +930,16 @@ def main(argv: list[str] | None = None) -> int:
             json.dumps(view, indent=2, ensure_ascii=False) + "\n", encoding="utf-8"
         )
     if args.report_out is not None:
+        if not report["exportAllowed"] and not args.allow_export:
+            report["findings"].append(
+                _finding(
+                    "ATLAS-PROJ-AUTH",
+                    "refusing to write --report-out without exportAllowed or --allow-export",
+                )
+            )
+            report["status"] = "HOLD"
+            print(json.dumps(report, indent=2, ensure_ascii=False))
+            return 1
         args.report_out.write_text(
             json.dumps(report, indent=2, ensure_ascii=False) + "\n", encoding="utf-8"
         )

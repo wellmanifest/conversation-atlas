@@ -3,9 +3,9 @@
 Complements tests/test_projector_parity.py (PR #10) without duplicating its scenarios:
 - Validates operations/dockuri.json (PR #11) strict JSON, authority flags, pure effects,
   secret-freedom, machine-local path freedom, and callable runtimeRefs.
-- Pins residual asymmetric redaction, synthetic-gap injection, and REPORT_SCHEMA / digest
-  format divergences between src/urtlog_projector.py (PR #8) and
-  standard/journal_projection.py (PR #9).
+- Verifies symmetric secret/PII protection through shared standard/redaction_core.py
+  and pins residual synthetic-gap injection and REPORT_SCHEMA / digest format divergences
+  between src/urtlog_projector.py (PR #8) and standard/journal_projection.py (PR #9).
 """
 
 from __future__ import annotations
@@ -160,39 +160,40 @@ class ConversationAtlasDockuriManifestTests(unittest.TestCase):
 
 
 class ProjectorBoundaryDivergencePins(unittest.TestCase):
-    def test_asymmetric_redaction_patterns_are_explicitly_pinned(self) -> None:
+    def test_shared_redaction_core_enforces_symmetric_secret_and_pii_protection(self) -> None:
         gh_pat = "github_pat_" + ("Z" * 24)
         bearer = "Bearer " + ("t" * 16)
         phone = "+48 501 234 567"
 
-        # PR #9 rejects github_pat_ and Bearer tokens fail-closed.
-        for token in (gh_pat, bearer):
+        # Both projectors share standard/redaction_core.py:
+        # PR #9 rejects fail-closed and PR #8 masks into [REDACTED].
+        for sensitive in (gh_pat, bearer, phone):
             pr9_view, pr9_report = journal_projection.project_journal(
-                _pr9_single(f"Header contains {token}")
+                _pr9_single(f"Entry contains {sensitive}")
             )
             self.assertIsNone(pr9_view)
             self.assertEqual(pr9_report["status"], "HOLD")
             self.assertIn("ATLAS-PROJ-REDACTION", {f["code"] for f in pr9_report["findings"]})
 
-            # PR #8 currently leaves github_pat_ and Bearer unmasked in summary text.
             pr8 = urtlog_projector.project_urtlog_records(
-                [_pr8_single(f"Header contains {token}")], view_id="boundary-pin-view"
+                [_pr8_single(f"Entry contains {sensitive}")], view_id="boundary-pin-view"
             )
-            self.assertIn(token, pr8["view"]["events"][0]["summary"])
+            self.assertNotIn(sensitive, pr8["view"]["events"][0]["summary"])
+            self.assertIn("[REDACTED]", pr8["view"]["events"][0]["summary"])
+            self.assertGreaterEqual(pr8["redactionCount"], 1)
 
-        # PR #8 masks phone numbers into [REDACTED], while PR #9 does not regex-reject them.
-        pr8_phone = urtlog_projector.project_urtlog_records(
-            [_pr8_single(f"Call {phone} for triage")], view_id="boundary-pin-view"
-        )
-        self.assertNotIn(phone, pr8_phone["view"]["events"][0]["summary"])
-        self.assertIn("[REDACTED]", pr8_phone["view"]["events"][0]["summary"])
+        # ISO timestamps must not trigger phone-number false positives in either projector.
+        iso_summary = "Synced snapshot at 2026-12-29T10:01:00Z cleanly"
+        pr9_ok_view, pr9_ok_report = journal_projection.project_journal(_pr9_single(iso_summary))
+        self.assertIsNotNone(pr9_ok_view)
+        self.assertEqual(pr9_ok_report["status"], "READY")
+        self.assertEqual(pr9_ok_view["events"][0]["summary"], iso_summary)
 
-        pr9_phone_view, pr9_phone_report = journal_projection.project_journal(
-            _pr9_single(f"Call {phone} for triage")
+        pr8_ok = urtlog_projector.project_urtlog_records(
+            [_pr8_single(iso_summary)], view_id="boundary-pin-view"
         )
-        self.assertIsNotNone(pr9_phone_view)
-        self.assertEqual(pr9_phone_report["status"], "READY")
-        self.assertIn(phone, pr9_phone_view["events"][0]["summary"])
+        self.assertEqual(pr8_ok["view"]["events"][0]["summary"], iso_summary)
+        self.assertEqual(pr8_ok["redactionCount"], 0)
 
     def test_sequence_gap_synthetic_injection_vs_no_synthetic_event(self) -> None:
         pr8_recs = [

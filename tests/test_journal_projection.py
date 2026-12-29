@@ -414,6 +414,37 @@ class JournalProjectionTests(unittest.TestCase):
             self.assertFalse(blocked_view.exists())
             self.assertIn("ATLAS-PROJ-AUTH", buf_no.getvalue())
 
+            # CLI refuses to write --report-out when exportAuthorized=False without --allow-export.
+            blocked_report = base / "blocked-report.json"
+            buf_no_rpt = io.StringIO()
+            with contextlib.redirect_stdout(buf_no_rpt):
+                code_no_rpt = journal_projection.main(
+                    ["--journal", str(no_exp_path), "--report-out", str(blocked_report)]
+                )
+            self.assertEqual(code_no_rpt, 1)
+            self.assertFalse(blocked_report.exists())
+            self.assertIn("ATLAS-PROJ-AUTH", buf_no_rpt.getvalue())
+            self.assertIn('"HOLD"', buf_no_rpt.getvalue())
+
+            # CLI allows writing --report-out when --allow-export is explicitly supplied.
+            allowed_report = base / "allowed-report.json"
+            buf_allow_rpt = io.StringIO()
+            with contextlib.redirect_stdout(buf_allow_rpt):
+                code_allow_rpt = journal_projection.main(
+                    [
+                        "--journal",
+                        str(no_exp_path),
+                        "--report-out",
+                        str(allowed_report),
+                        "--allow-export",
+                    ]
+                )
+            self.assertEqual(code_allow_rpt, 0)
+            self.assertTrue(allowed_report.exists())
+            allow_data = load_strict_json(allowed_report)
+            self.assertFalse(allow_data["exportAllowed"])
+            self.assertIsNone(allow_data["exportedSha256"])
+
             # Duplicate JSON key rejected cleanly.
             buf_dup = io.StringIO()
             with contextlib.redirect_stdout(buf_dup):
