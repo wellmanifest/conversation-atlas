@@ -1,0 +1,93 @@
+{
+  "schema": "new-project.intent/v3",
+  "ticket": "ticket-012",
+  "summary": "Add DockURI manifest tests, boundary pins, and r6.49 parity report",
+  "workstream": "application",
+  "classification": {
+    "kind": "FEATURE",
+    "priority": "P1",
+    "origin": "requested"
+  },
+  "allowedPaths": [
+    "project/ticket-012/**",
+    "TODO.md",
+    "project/TICKETS.md",
+    "tests/test_projector_parity_and_dockuri.py",
+    "docs/README.md",
+    "docs/analysis/atlas-r649-projector-parity-and-boundary-comparison.md",
+    "docs/analysis/atlas-r649-projector-parity-and-boundary-comparison.report.json"
+  ],
+  "forbiddenPaths": [
+    "project/ticket-*/user-*.md"
+  ],
+  "stacks": [],
+  "dependsOn": [],
+  "conflictsWith": [],
+  "integrationTicket": null,
+  "delivery": {
+    "acceptedBaseSha": "21d523fb091424227616ad6ab30f08565224f863",
+    "targetBranch": "main",
+    "outcome": "Validate operations/dockuri.json with automated unit tests, pin remaining asymmetric redaction/synthetic-gap/REPORT_SCHEMA divergences complementing PR #10 (tests/test_projector_parity.py), and publish the governed wellmanifest/docs Atlas r6.49 comparison report.",
+    "nonGoals": [
+      "Modifying src/urtlog_projector.py, standard/journal_projection.py, standard/atlas_view_check.py, schemas/conversation-atlas-view.schema.json, or operations/dockuri.json.",
+      "Duplicating tests already landed in tests/test_projector_parity.py (PR #10).",
+      "Building a third projector or creating new canonical Atlas IDs."
+    ],
+    "complexity": "M",
+    "estimatedMinutes": 30,
+    "budgets": {
+      "maxImplementationFiles": 4,
+      "maxAffectedComponents": 2,
+      "maxPublicInterfaceChanges": 0,
+      "maxRuntimeDependencies": 0
+    },
+    "architecture": {
+      "status": "accepted",
+      "decision": "Add pure-stdlib tests/test_projector_parity_and_dockuri.py covering operations/dockuri.json conformance plus asymmetric redaction/gap/report-schema pins not yet in PR #10, and add docs/analysis/atlas-r649-projector-parity-and-boundary-comparison.{md,report.json} linked from docs/README.md.",
+      "components": [
+        {
+          "name": "dockuri-and-boundary-tests",
+          "paths": [
+            "tests/test_projector_parity_and_dockuri.py"
+          ]
+        },
+        {
+          "name": "parity-analysis-report",
+          "paths": [
+            "docs/README.md",
+            "docs/analysis/atlas-r649-projector-parity-and-boundary-comparison.md",
+            "docs/analysis/atlas-r649-projector-parity-and-boundary-comparison.report.json"
+          ]
+        }
+      ],
+      "responsibilityChanges": false,
+      "interfaceChanges": [],
+      "dataChanges": [],
+      "ui": {
+        "impact": "none",
+        "states": [],
+        "evidence": []
+      },
+      "rollback": "Revert the merge commit."
+    },
+    "runtimeDependencies": [],
+    "validation": [
+      {
+        "criterion": "AC-01",
+        "commands": [
+          "PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s tests -v"
+        ],
+        "evidence": "All existing tests (including PR #10 tests/test_projector_parity.py) plus new DockURI and boundary-pin tests pass with 0 skipped."
+      },
+      {
+        "criterion": "AC-02",
+        "commands": [
+          "PYTHONDONTWRITEBYTECODE=1 python3 -m compileall -q standard src tests",
+          "wellman check",
+          "PYTHONDONTWRITEBYTECODE=1 ./project/governance-check.sh"
+        ],
+        "evidence": "Clean compileall, 0 wellman errors, and GOV-PASS."
+      }
+    ]
+  }
+}

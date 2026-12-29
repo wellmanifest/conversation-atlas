@@ -1,0 +1,89 @@
+{
+  "schema": "atlas-r649-projector-parity-and-boundary-comparison/v1",
+  "release": "r6.49",
+  "ticket": "ticket-012",
+  "repository": "wellmanifest/conversation-atlas",
+  "source_revision": "21d523fb091424227616ad6ab30f08565224f863",
+  "captured_at": "2026-12-29T10:41:00Z",
+  "new_canonical_ids_created": 0,
+  "execution_authority": false,
+  "is_evidence": false,
+  "native_conversation_integration": "NOT_RUN",
+  "production_gate": "HOLD",
+  "projectors_compared": [
+    {
+      "path": "src/urtlog_projector.py",
+      "pull_request": 8,
+      "commit": "311d66a",
+      "mode": "strip_and_redact_inline",
+      "report_schema": "wellmanifest.conversation-atlas/projection-report/v1",
+      "view_sha256_format": "hex64_bare",
+      "synthetic_gap_events_injected": true
+    },
+    {
+      "path": "standard/journal_projection.py",
+      "pull_request": 9,
+      "commit": "8b081e2",
+      "mode": "fail_closed_hold",
+      "report_schema": "wellmanifest.conversation-atlas/projection-report/v1",
+      "view_sha256_format": "sha256_prefixed_hex64",
+      "synthetic_gap_events_injected": false
+    }
+  ],
+  "dockuri_catalog": {
+    "path": "operations/dockuri.json",
+    "pull_request": 11,
+    "merge_commit": "21d523fb091424227616ad6ab30f08565224f863",
+    "approval_id": "6543563170",
+    "schema": "wellmanifest.dockuri/manifest/v1",
+    "authority": "catalog_only_no_execution_grant",
+    "grants_execution_authority": false,
+    "operations_count": 4,
+    "operation_ids": [
+      "validate_view",
+      "project_journal",
+      "project_urtlog_records",
+      "build_viewer_html"
+    ],
+    "effects": ["pure"]
+  },
+  "boundary_divergences_pinned": [
+    {
+      "id": "REDACTION-PATTERNS-001",
+      "severity": "medium",
+      "summary": "PR #8 masks phone numbers but leaves github_pat_ and Bearer tokens unmasked in summary text; PR #9 rejects github_pat_ and Bearer fail-closed but does not regex-reject phone numbers."
+    },
+    {
+      "id": "SYNTHETIC-GAP-002",
+      "severity": "low",
+      "summary": "PR #8 injects synthetic gap-001/conflict-001 events into view.events on HOLD; PR #9 records findings without injecting synthetic events."
+    },
+    {
+      "id": "CONSENT-REFUSAL-003",
+      "severity": "medium",
+      "summary": "PR #8 escalates refused consent to top-level hold=true; PR #9 keeps status=READY while isolating the decision in blockedDecisions and gaps (covered by PR #10 tests)."
+    },
+    {
+      "id": "REPORT-SCHEMA-COLLISION-004",
+      "severity": "medium",
+      "summary": "Both modules declare wellmanifest.conversation-atlas/projection-report/v1 while emitting incompatible top-level keys and bare vs sha256:-prefixed viewSha256 digests."
+    }
+  ],
+  "verification": {
+    "unittest_command": "PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s tests -v",
+    "tests_run": 41,
+    "tests_passed": 41,
+    "tests_failed": 0,
+    "tests_errors": 0,
+    "tests_skipped": 0,
+    "duration_s": 8.741,
+    "docs_check_plan_sha256": "96184e7c691f2171dcf874f37317cff07bcb1e5fa811d3f9d943f0ddb8f64d51",
+    "docs_check_policy_sha256": "40744f7fadc83d1b38ddd370f6dabd7de13d7b0ee718aaad79057a929b4c1239",
+    "docs_adoption_finding": "DOCS_ADOPTION (.governance/docs.json absent; tracked as governance follow-up)"
+  },
+  "convergence_recommendation": {
+    "build_third_projector": false,
+    "canonical_core": "standard/journal_projection.py",
+    "adapter_role": "src/urtlog_projector.py"
+  }
+}
