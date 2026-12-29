@@ -6,6 +6,7 @@ from __future__ import annotations
 import hashlib
 import sys
 import unittest
+from itertools import permutations
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -116,6 +117,99 @@ class IntersystemArtifactProjectionTests(unittest.TestCase):
         self.assertTrue(res["valid"])
         self.assertEqual(res["artifact_count"], 1)
         self.assertEqual(res["deduplicated_count"], 1)
+
+    def test_conflicting_provenance_never_selects_the_first_copy(self) -> None:
+        original = _input_item(
+            source_label="guide", license="Apache-2.0", visibility="public",
+            baseline_sha256=_sha("previous"),
+        )
+        other_repo = _input_item(repo="wellmanifest/scope")
+        for field, value in (
+            ("visibility", "private"),
+            ("license", "UNKNOWN"),
+            ("source_label", "manual"),
+            ("approval_ref", "alternative"),
+            ("baseline_sha256", _sha("another previous version")),
+            ("baseline_sha256", None),
+        ):
+            with self.subTest(field=field, value=value):
+                changed = dict(original, **{field: value})
+                reports = []
+                for position in range(3):
+                    batch = [original, original, other_repo]
+                    batch.insert(position, changed)
+                    result = project_intersystem_artifacts(
+                        projection_id="conflict", approved_inputs=batch,
+                    )
+                    self.assertFalse(result["valid"])
+                    self.assertEqual(result["status"], "HOLD")
+                    self.assertEqual(result["findings"], ["same_repo_metadata_conflict"])
+                    self.assertEqual(result["deduplicated_count"], 0)
+                    self.assertEqual(result["artifact_count"], 1)
+                    self.assertEqual(result["artifacts"][0]["repo"], other_repo["repo"])
+                    self.assertNotIn(original["repo"], result["rendered_markdown"])
+                    self.assertFalse(result["acceptance_granted"])
+                    reports.append(result)
+                self.assertEqual(reports[0], reports[1])
+                self.assertEqual(reports[0], reports[2])
+
+    def test_conflicting_path_or_id_leaves_no_arbitrary_winner(self) -> None:
+        original = _input_item()
+        for changed, expected in (
+            (_input_item(content_text="changed"), "same_repo_path_byte_conflict"),
+            (_input_item(artifact_id="different"), "same_repo_path_id_conflict"),
+            (_input_item(rel_path="README.md"), "same_repo_artifact_id_collision"),
+        ):
+            with self.subTest(expected=expected):
+                reports = [
+                    project_intersystem_artifacts(projection_id="disputed", approved_inputs=batch)
+                    for batch in ([original, changed], [changed, original])
+                ]
+                self.assertEqual(reports[0], reports[1])
+                self.assertEqual(reports[0]["findings"], [expected])
+                self.assertEqual(reports[0]["status"], "HOLD")
+                self.assertEqual(reports[0]["artifacts"], [])
+
+    def test_overlapping_id_and_path_conflicts_quarantine_every_disputed_row(self) -> None:
+        entries = [
+            _input_item(rel_path="README.md", artifact_id="a"),
+            _input_item(rel_path="guide.md", artifact_id="a"),
+            _input_item(rel_path="guide.md", artifact_id="b"),
+            _input_item(rel_path="guide.md", artifact_id="b", visibility="private"),
+        ]
+        reports = [
+            project_intersystem_artifacts(projection_id="chain", approved_inputs=batch)
+            for batch in permutations(entries)
+        ]
+        self.assertTrue(all(report == reports[0] for report in reports))
+        self.assertCountEqual(
+            reports[0]["findings"],
+            [
+                "same_repo_artifact_id_collision",
+                "same_repo_path_id_conflict",
+                "same_repo_metadata_conflict",
+            ],
+        )
+        self.assertEqual(reports[0]["artifacts"], [])
+        self.assertEqual(reports[0]["deduplicated_count"], 0)
+
+    def test_equivalent_provenance_still_deduplicates(self) -> None:
+        original = _input_item(visibility="public", baseline_sha256=_sha("previous"))
+        alias = dict(
+            original,
+            visibility=" PUBLIC ",
+            source_label="wellmanifest/urg:docs/README.md",
+            license="UNSPECIFIED",
+            baseline_sha256=_sha("previous").removeprefix("sha256:"),
+        )
+        reports = [
+            project_intersystem_artifacts(projection_id="aliases", approved_inputs=batch)
+            for batch in ([original, alias], [alias, original])
+        ]
+        self.assertEqual(reports[0], reports[1])
+        self.assertTrue(reports[0]["valid"])
+        self.assertEqual(reports[0]["deduplicated_count"], 1)
+        self.assertEqual(reports[0]["artifact_count"], 1)
 
     def test_same_repo_same_path_distinct_bytes_fails_closed(self) -> None:
         res = project_intersystem_artifacts(
