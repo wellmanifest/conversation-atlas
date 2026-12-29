@@ -1,0 +1,93 @@
+{
+  "schema": "new-project.intent/v3",
+  "ticket": "ticket-021",
+  "summary": "Add read-only multi-repo same-path distinct-byte and deterministic render projection for Atlas r6.59",
+  "workstream": "application",
+  "classification": {
+    "kind": "FEATURE",
+    "priority": "P1",
+    "origin": "requested"
+  },
+  "allowedPaths": [
+    "project/ticket-021/**",
+    "TODO.md",
+    "project/TICKETS.md",
+    "src/intersystem_artifact_projection.py",
+    "tests/test_intersystem_artifact_projection.py"
+  ],
+  "forbiddenPaths": [
+    "project/ticket-*/user-*.md"
+  ],
+  "stacks": [],
+  "dependsOn": [],
+  "conflictsWith": [],
+  "integrationTicket": null,
+  "delivery": {
+    "acceptedBaseSha": "150f6008266c1d2bb57cdff7bc93c4387c534375",
+    "targetBranch": "main",
+    "outcome": "Add pure stdlib read-only multi-repo same-path distinct-byte and deterministic static-input render projection (src/intersystem_artifact_projection.py) with unit tests (tests/test_intersystem_artifact_projection.py) for Atlas r6.59 item 5 without granting execution, publish, import, or acceptance authority.",
+    "nonGoals": [
+      "Modifying operations/dockuri.json, existing src/* or standard/* modules, docs/evidence/*, or foreign worktrees ticket-010/ticket-019.",
+      "Publishing files or granting execution/import/acceptance authority."
+    ],
+    "complexity": "S",
+    "estimatedMinutes": 20,
+    "budgets": {
+      "maxImplementationFiles": 2,
+      "maxAffectedComponents": 1,
+      "maxPublicInterfaceChanges": 1,
+      "maxRuntimeDependencies": 0
+    },
+    "architecture": {
+      "status": "accepted",
+      "decision": "Add standalone pure stdlib src/intersystem_artifact_projection.py and tests/test_intersystem_artifact_projection.py under application-owned paths.",
+      "components": [
+        {
+          "name": "intersystem-artifact-projection",
+          "paths": [
+            "src/intersystem_artifact_projection.py",
+            "tests/test_intersystem_artifact_projection.py"
+          ]
+        }
+      ],
+      "responsibilityChanges": false,
+      "interfaceChanges": [
+        "Expose project_intersystem_artifacts and render_intersystem_markdown in src/intersystem_artifact_projection.py."
+      ],
+      "dataChanges": [],
+      "ui": {
+        "impact": "none",
+        "states": [],
+        "evidence": []
+      },
+      "rollback": "Revert the merge commit."
+    },
+    "runtimeDependencies": [],
+    "validation": [
+      {
+        "criterion": "AC-01",
+        "commands": [
+          "ruff check src/intersystem_artifact_projection.py tests/test_intersystem_artifact_projection.py",
+          "PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s tests -p 'test_intersystem_artifact_projection.py' -v"
+        ],
+        "evidence": "All intersystem artifact projection unit tests pass with 0 ruff errors."
+      },
+      {
+        "criterion": "AC-02",
+        "commands": [
+          "PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s tests -q",
+          "node --test tests/viewer_model.test.cjs"
+        ],
+        "evidence": "Full Python and Node test suites pass."
+      },
+      {
+        "criterion": "AC-03",
+        "commands": [
+          "wellman check",
+          "PYTHONDONTWRITEBYTECODE=1 ./project/governance-check.sh"
+        ],
+        "evidence": "0 wellman errors and GOV-PASS."
+      }
+    ]
+  }
+}
