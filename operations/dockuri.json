@@ -158,6 +158,73 @@
       "outputSchema": {
         "type": "string"
       }
+    },
+    {
+      "id": "project_bottleneck_atlas",
+      "name": "project_bottleneck_atlas",
+      "uri": "proc://wellmanifest-conversation-atlas/project-bottleneck-atlas/v1",
+      "desc": "Project bounded bottleneck findings into a read-only Conversation Atlas view separating confirmed symptoms, causal hypotheses, and UNKNOWN/HOLD records with redacted derivative SHA-256 lineage.",
+      "effects": ["pure"],
+      "runtimeRef": "src/bottleneck_projection.py:project_bottleneck_atlas",
+      "tags": ["conversation-atlas", "bottleneck", "readback", "atlas-r656"],
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["window_id", "scope_repos", "items"],
+        "properties": {
+          "window_id": {"type": "string"},
+          "scope_repos": {"type": "array", "items": {"type": "string"}},
+          "items": {"type": "array", "items": {"type": "object"}},
+          "derivative_checksums": {"type": "array", "items": {"type": "object"}},
+          "previous_window_digest": {"type": ["string", "null"]}
+        }
+      },
+      "outputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "schema",
+          "valid",
+          "window_id",
+          "scope_repos",
+          "previous_window_digest",
+          "confirmed_symptoms",
+          "causal_hypotheses",
+          "unknown_or_hold",
+          "by_stage",
+          "by_repo",
+          "deduplicated_count",
+          "derivative_lineage",
+          "findings",
+          "view_digest",
+          "authority",
+          "grants_execution_authority",
+          "auto_import",
+          "acceptance_granted",
+          "production_gate"
+        ],
+        "properties": {
+          "schema": {"const": "wellmanifest.conversation-atlas/bottleneck-view/v1"},
+          "valid": {"type": "boolean"},
+          "window_id": {"type": "string"},
+          "scope_repos": {"type": "array", "items": {"type": "string"}},
+          "previous_window_digest": {"type": ["string", "null"]},
+          "confirmed_symptoms": {"type": "array", "items": {"type": "object"}},
+          "causal_hypotheses": {"type": "array", "items": {"type": "object"}},
+          "unknown_or_hold": {"type": "array", "items": {"type": "object"}},
+          "by_stage": {"type": "object"},
+          "by_repo": {"type": "object"},
+          "deduplicated_count": {"type": "integer", "minimum": 0},
+          "derivative_lineage": {"type": "array", "items": {"type": "object"}},
+          "findings": {"type": "array", "items": {"type": "string"}},
+          "view_digest": {"type": "string", "pattern": "^sha256:[0-9a-f]{64}$"},
+          "authority": {"const": "advisory_only"},
+          "grants_execution_authority": {"const": false},
+          "auto_import": {"const": false},
+          "acceptance_granted": {"const": false},
+          "production_gate": {"const": "HOLD"}
+        }
+      }
     }
   ]
 }
