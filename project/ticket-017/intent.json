@@ -1,0 +1,84 @@
+{
+  "schema": "new-project.intent/v3",
+  "ticket": "ticket-017",
+  "summary": "Register project_bottleneck_atlas in Conversation Atlas DockURI manifest",
+  "workstream": "integration",
+  "classification": {
+    "kind": "FEATURE",
+    "priority": "P1",
+    "origin": "requested"
+  },
+  "allowedPaths": [
+    "project/ticket-017/**",
+    "TODO.md",
+    "project/TICKETS.md",
+    "operations/dockuri.json"
+  ],
+  "forbiddenPaths": [
+    "project/ticket-*/user-*.md"
+  ],
+  "stacks": [],
+  "dependsOn": [],
+  "conflictsWith": [],
+  "integrationTicket": null,
+  "delivery": {
+    "acceptedBaseSha": "56af64cf06e5dfadf40a03e9f325a6798378e593",
+    "targetBranch": "main",
+    "outcome": "Register src/bottleneck_projection.py:project_bottleneck_atlas in operations/dockuri.json as the 5th pure read-only catalog operation (proc://wellmanifest-conversation-atlas/project-bottleneck-atlas/v1) with closed Draft202012 schemas and HOLD invariants.",
+    "nonGoals": [
+      "Modifying tests/*, src/*, standard/*, or foreign worktree ticket-010.",
+      "Granting execution, auto-import, acceptance, or production authority."
+    ],
+    "complexity": "S",
+    "estimatedMinutes": 10,
+    "budgets": {
+      "maxImplementationFiles": 1,
+      "maxAffectedComponents": 1,
+      "maxPublicInterfaceChanges": 1,
+      "maxRuntimeDependencies": 0
+    },
+    "architecture": {
+      "status": "accepted",
+      "decision": "Append project_bottleneck_atlas to integration-owned operations/dockuri.json with closed inputSchema/outputSchema and HOLD constants.",
+      "components": [
+        {
+          "name": "dockuri-manifest",
+          "paths": [
+            "operations/dockuri.json"
+          ]
+        }
+      ],
+      "responsibilityChanges": false,
+      "interfaceChanges": [
+        "Register proc://wellmanifest-conversation-atlas/project-bottleneck-atlas/v1 in operations/dockuri.json."
+      ],
+      "dataChanges": [],
+      "ui": {
+        "impact": "none",
+        "states": [],
+        "evidence": []
+      },
+      "rollback": "Revert the merge commit."
+    },
+    "runtimeDependencies": [],
+    "validation": [
+      {
+        "criterion": "AC-01",
+        "commands": [
+          "PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s tests -p test_projector_parity_and_dockuri.py -v"
+        ],
+        "evidence": "All DockURI manifest conformance and smoke tests pass with 0 skips."
+      },
+      {
+        "criterion": "AC-02",
+        "commands": [
+          "PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s tests -q",
+          "node --test tests/viewer_model.test.cjs",
+          "wellman check",
+          "PYTHONDONTWRITEBYTECODE=1 ./project/governance-check.sh"
+        ],
+        "evidence": "Full Python and Node suites pass, 0 wellman errors, and GOV-PASS."
+      }
+    ]
+  }
+}
