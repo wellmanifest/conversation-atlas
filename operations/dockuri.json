@@ -1,0 +1,163 @@
+{
+  "schema": "wellmanifest.dockuri/manifest/v1",
+  "app": "wellmanifest-conversation-atlas",
+  "repository": "https://github.com/wellmanifest/conversation-atlas",
+  "authority": "catalog_only_no_execution_grant",
+  "grants_execution_authority": false,
+  "operations": [
+    {
+      "id": "validate_view",
+      "name": "validate_view",
+      "uri": "proc://wellmanifest-conversation-atlas/validate-view/v1",
+      "desc": "Validate a linear URT Conversation Atlas view/v1 document fail-closed against schema and invariant checks.",
+      "effects": ["pure"],
+      "runtimeRef": "standard/atlas_view_check.py:validate_view",
+      "tags": ["conversation-atlas", "at-01", "readback", "validate"],
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["view"],
+        "properties": {
+          "view": {"type": "object"}
+        }
+      },
+      "outputSchema": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["code", "detail"],
+          "properties": {
+            "code": {"type": "string"},
+            "detail": {"type": "string"}
+          }
+        }
+      }
+    },
+    {
+      "id": "project_journal",
+      "name": "project_journal",
+      "uri": "proc://wellmanifest-conversation-atlas/project-journal/v1",
+      "desc": "Deterministically project an anonymized, read-authorized journal-input/v1 document into a validated view/v1 and report tuple without granting execution authority.",
+      "effects": ["pure"],
+      "runtimeRef": "standard/journal_projection.py:project_journal",
+      "tags": ["conversation-atlas", "at-01", "readback", "projection", "fail-closed"],
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["journal"],
+        "properties": {
+          "journal": {"type": "object"},
+          "previous_checkpoint": {"type": ["object", "null"]}
+        }
+      },
+      "outputSchema": {
+        "type": "array",
+        "minItems": 2,
+        "maxItems": 2,
+        "prefixItems": [
+          {"type": ["object", "null"]},
+          {
+            "type": "object",
+            "required": ["schema", "status", "executionAuthorized", "isEvidence", "findings"],
+            "properties": {
+              "schema": {"const": "wellmanifest.conversation-atlas/projection-report/v1"},
+              "status": {"type": "string", "enum": ["READY", "HOLD"]},
+              "executionAuthorized": {"const": false},
+              "isEvidence": {"const": false},
+              "findings": {"type": "array", "items": {"type": "object"}}
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "project_urtlog_records",
+      "name": "project_urtlog_records",
+      "uri": "proc://wellmanifest-conversation-atlas/project-urtlog-records/v1",
+      "desc": "Deterministically project sanitized URTLog record objects into a validated view/v1 envelope with dedupe, redaction, cursor chaining, and HOLD flags.",
+      "effects": ["pure"],
+      "runtimeRef": "src/urtlog_projector.py:project_urtlog_records",
+      "tags": ["conversation-atlas", "at-01", "readback", "urtlog", "projection"],
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["records", "view_id"],
+        "properties": {
+          "records": {"type": "array", "items": {"type": "object"}},
+          "view_id": {"type": "string", "minLength": 1},
+          "layout": {"type": "string", "enum": ["side_by_side", "presentation_70_30"]},
+          "scale": {"type": "string", "enum": ["hour", "day", "week", "month"]},
+          "expected_start_seq": {"type": "integer", "minimum": 1},
+          "previous_cursor": {"type": ["object", "null"]},
+          "can_export": {"type": "boolean"}
+        }
+      },
+      "outputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "schema",
+          "view",
+          "viewSha256",
+          "journalSha256",
+          "cursor",
+          "hold",
+          "holdReasons",
+          "deduplicatedCount",
+          "redactionCount",
+          "topics",
+          "decisions",
+          "invalidatedDecisions",
+          "reconcileBindings",
+          "authority"
+        ],
+        "properties": {
+          "schema": {"const": "wellmanifest.conversation-atlas/urtlog-projection/v1"},
+          "view": {"type": "object"},
+          "viewSha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+          "journalSha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+          "cursor": {"type": "object"},
+          "hold": {"type": "boolean"},
+          "holdReasons": {"type": "array", "items": {"type": "string"}},
+          "deduplicatedCount": {"type": "integer", "minimum": 0},
+          "redactionCount": {"type": "integer", "minimum": 0},
+          "topics": {"type": "array", "items": {"type": "object"}},
+          "decisions": {"type": "array", "items": {"type": "object"}},
+          "invalidatedDecisions": {"type": "array", "items": {"type": "object"}},
+          "reconcileBindings": {"type": "array", "items": {"type": "object"}},
+          "authority": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["read", "export", "execute"],
+            "properties": {
+              "read": {"type": "boolean"},
+              "export": {"type": "boolean"},
+              "execute": {"const": false}
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "build_viewer_html",
+      "name": "build_viewer_html",
+      "uri": "proc://wellmanifest-conversation-atlas/build-viewer-html/v1",
+      "desc": "Render a validated Conversation Atlas view/v1 document into a self-contained offline HTML viewer string.",
+      "effects": ["pure"],
+      "runtimeRef": "src/viewer/build.py:build",
+      "tags": ["conversation-atlas", "at-01", "readback", "viewer", "html"],
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["view"],
+        "properties": {
+          "view": {"type": "object"}
+        }
+      },
+      "outputSchema": {
+        "type": "string"
+      }
+    }
+  ]
+}
