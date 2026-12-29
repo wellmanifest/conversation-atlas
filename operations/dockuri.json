@@ -225,6 +225,72 @@
           "production_gate": {"const": "HOLD"}
         }
       }
+    },
+    {
+      "id": "project_intersystem_artifacts",
+      "name": "project_intersystem_artifacts",
+      "uri": "proc://wellmanifest-conversation-atlas/project-intersystem-artifacts/v1",
+      "desc": "Qualify multi-repo same-path distinct-byte approved static artifacts and verify permutation-invariant deterministic Markdown rendering read-only without granting authority.",
+      "effects": ["pure"],
+      "runtimeRef": "src/intersystem_artifact_projection.py:project_intersystem_artifacts",
+      "tags": ["conversation-atlas", "intersystem", "artifact-projection", "atlas-r660"],
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["projection_id", "approved_inputs"],
+        "properties": {
+          "projection_id": {"type": "string"},
+          "approved_inputs": {"type": "array", "items": {"type": "object"}}
+        }
+      },
+      "outputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "schema",
+          "valid",
+          "status",
+          "projection_id",
+          "artifact_count",
+          "distinct_repo_count",
+          "deduplicated_count",
+          "artifacts",
+          "cross_repo_shared_paths",
+          "deterministic_render",
+          "rendered_markdown_sha256",
+          "rendered_markdown",
+          "findings",
+          "report_digest",
+          "authority",
+          "grants_execution_authority",
+          "auto_publish",
+          "auto_import",
+          "acceptance_granted",
+          "production_gate"
+        ],
+        "properties": {
+          "schema": {"const": "wellmanifest.conversation-atlas/intersystem-artifact-projection/v1"},
+          "valid": {"type": "boolean"},
+          "status": {"type": "string", "enum": ["QUALIFIED", "HOLD"]},
+          "projection_id": {"type": "string"},
+          "artifact_count": {"type": "integer", "minimum": 0},
+          "distinct_repo_count": {"type": "integer", "minimum": 0},
+          "deduplicated_count": {"type": "integer", "minimum": 0},
+          "artifacts": {"type": "array", "items": {"type": "object"}},
+          "cross_repo_shared_paths": {"type": "array", "items": {"type": "object"}},
+          "deterministic_render": {"type": "boolean"},
+          "rendered_markdown_sha256": {"type": "string", "pattern": "^sha256:[0-9a-f]{64}$"},
+          "rendered_markdown": {"type": "string"},
+          "findings": {"type": "array", "items": {"type": "string"}},
+          "report_digest": {"type": "string", "pattern": "^sha256:[0-9a-f]{64}$"},
+          "authority": {"const": "advisory_only"},
+          "grants_execution_authority": {"const": false},
+          "auto_publish": {"const": false},
+          "auto_import": {"const": false},
+          "acceptance_granted": {"const": false},
+          "production_gate": {"const": "HOLD"}
+        }
+      }
     }
   ]
 }
