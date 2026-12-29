@@ -1,0 +1,83 @@
+{
+  "schema": "new-project.intent/v3",
+  "ticket": "ticket-024",
+  "summary": "Align project_intersystem_artifacts outputSchema in DockURI manifest with ticket-023 fields",
+  "workstream": "integration",
+  "classification": {
+    "kind": "BUG",
+    "priority": "P0",
+    "origin": "requested"
+  },
+  "allowedPaths": [
+    "project/ticket-024/**",
+    "TODO.md",
+    "project/TICKETS.md",
+    "operations/dockuri.json"
+  ],
+  "forbiddenPaths": [
+    "project/ticket-*/user-*.md"
+  ],
+  "stacks": [],
+  "dependsOn": [],
+  "conflictsWith": [],
+  "integrationTicket": null,
+  "delivery": {
+    "acceptedBaseSha": "9a40b62966011ea9258240d78eb40672f6be4061",
+    "targetBranch": "main",
+    "outcome": "Align project_intersystem_artifacts.outputSchema in operations/dockuri.json with the 4 fields added in ticket-023 (drift_summary, visibility_scope, license_scope, non_executable_markdown).",
+    "nonGoals": [
+      "Modifying src/* or tests/*.",
+      "Touching foreign worktrees ticket-010 or ticket-019.",
+      "Granting execution, approval, auto-import, or publication authority."
+    ],
+    "complexity": "S",
+    "estimatedMinutes": 10,
+    "budgets": {
+      "maxImplementationFiles": 1,
+      "maxAffectedComponents": 1,
+      "maxPublicInterfaceChanges": 1,
+      "maxRuntimeDependencies": 0
+    },
+    "architecture": {
+      "status": "accepted",
+      "decision": "Update only integration-owned operations/dockuri.json to restore strict Draft202012Validator parity with src/intersystem_artifact_projection.py:project_intersystem_artifacts.",
+      "components": [
+        {
+          "name": "dockuri-manifest",
+          "paths": [
+            "operations/dockuri.json"
+          ]
+        }
+      ],
+      "responsibilityChanges": false,
+      "interfaceChanges": [
+        "Add drift_summary, visibility_scope, license_scope, and non_executable_markdown to project_intersystem_artifacts.outputSchema."
+      ],
+      "dataChanges": [],
+      "ui": {
+        "impact": "none",
+        "states": [],
+        "evidence": []
+      },
+      "rollback": "Revert the merge commit."
+    },
+    "runtimeDependencies": [],
+    "validation": [
+      {
+        "criterion": "AC-01",
+        "commands": [
+          "PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s tests -q"
+        ],
+        "evidence": "Full unit test suite passes."
+      },
+      {
+        "criterion": "AC-02",
+        "commands": [
+          "wellman check",
+          "PYTHONDONTWRITEBYTECODE=1 ./project/governance-check.sh"
+        ],
+        "evidence": "Draft202012Validator passes on QUALIFIED and HOLD outputs (24 keys), wellman 0 errors, and GOV-PASS."
+      }
+    ]
+  }
+}
