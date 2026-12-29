@@ -1,0 +1,93 @@
+{
+  "schema": "new-project.intent/v3",
+  "ticket": "ticket-015",
+  "summary": "Add read-only Conversation Atlas bottleneck projection with evidence links for Atlas r6.56",
+  "workstream": "application",
+  "classification": {
+    "kind": "FEATURE",
+    "priority": "P1",
+    "origin": "requested"
+  },
+  "allowedPaths": [
+    "project/ticket-015/**",
+    "TODO.md",
+    "project/TICKETS.md",
+    "src/bottleneck_projection.py",
+    "tests/test_bottleneck_projection.py"
+  ],
+  "forbiddenPaths": [
+    "project/ticket-*/user-*.md"
+  ],
+  "stacks": [],
+  "dependsOn": [],
+  "conflictsWith": [],
+  "integrationTicket": null,
+  "delivery": {
+    "acceptedBaseSha": "cc8819292349699fd5d7250386854c4386056fae",
+    "targetBranch": "main",
+    "outcome": "Add pure-stdlib src/bottleneck_projection.py and tests/test_bottleneck_projection.py implementing the Atlas r6.56 COTUTORIAL-BOTTLENECK-REPORT.md Section D read-only Conversation Atlas view and Markdown renderer with evidence links, derivative lineage, and strict HOLD posture.",
+    "nonGoals": [
+      "Modifying operations/dockuri.json, src/urtlog_projector.py, or standard/*.",
+      "Building a scheduler, mutating repositories, or triggering automated remediation.",
+      "Granting execution, import, acceptance, or production authority."
+    ],
+    "complexity": "S",
+    "estimatedMinutes": 20,
+    "budgets": {
+      "maxImplementationFiles": 2,
+      "maxAffectedComponents": 1,
+      "maxPublicInterfaceChanges": 1,
+      "maxRuntimeDependencies": 0
+    },
+    "architecture": {
+      "status": "accepted",
+      "decision": "Keep bottleneck projection pure stdlib-only and strictly advisory, reusing canonical JSON SHA-256 digests and dynamic secret/host-path scanners without modifying existing projectors or DockURI manifests.",
+      "components": [
+        {
+          "name": "bottleneck-atlas-projection",
+          "paths": [
+            "src/bottleneck_projection.py",
+            "tests/test_bottleneck_projection.py"
+          ]
+        }
+      ],
+      "responsibilityChanges": false,
+      "interfaceChanges": [
+        "Expose project_bottleneck_atlas and render_bottleneck_markdown in src/bottleneck_projection.py."
+      ],
+      "dataChanges": [],
+      "ui": {
+        "impact": "none",
+        "states": [],
+        "evidence": []
+      },
+      "rollback": "Revert the merge commit."
+    },
+    "runtimeDependencies": [],
+    "validation": [
+      {
+        "criterion": "AC-01",
+        "commands": [
+          "PYTHONDONTWRITEBYTECODE=1 python3 -m unittest tests/test_bottleneck_projection.py -v"
+        ],
+        "evidence": "All positive, negative, derivative-lineage, replay, and leakage tests pass with HOLD invariants."
+      },
+      {
+        "criterion": "AC-02",
+        "commands": [
+          "ruff check src/bottleneck_projection.py tests/test_bottleneck_projection.py",
+          "PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s tests -q",
+          "node --test tests/viewer_model.test.cjs"
+        ],
+        "evidence": "Zero ruff errors, full unittest suite green, and viewer model tests green."
+      },
+      {
+        "criterion": "AC-03",
+        "commands": [
+          "PYTHONDONTWRITEBYTECODE=1 ./project/governance-check.sh"
+        ],
+        "evidence": "GOV-PASS (0 errors, 0 warnings)."
+      }
+    ]
+  }
+}
