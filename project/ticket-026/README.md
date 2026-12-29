@@ -11,8 +11,12 @@
 PLF-26116, SESSION_EXECUTION_AUTHORIZATION, 2026-12-29. API mapping rejects
 the first nested property of the request and of each response array on #24.
 Name those fields in the existing pure v1 operation. Preserve the accepted
-value space, owner, URI, runtime and authority flags. Local review only.
-No service calls, imports from data, activation, publication or merge.
+value space, owner, URI, runtime and authority flags.
+No service calls, imports from data or activation.
+
+On 2026-12-29 the owner authorized this change for protected review and
+merge into `main`. The independent Validator must approve the exact head.
+The request excludes releases and deployment.
 
 ## Acceptance criteria
 
