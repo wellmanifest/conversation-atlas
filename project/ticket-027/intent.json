@@ -1,0 +1,85 @@
+{
+  "schema": "new-project.intent/v3",
+  "ticket": "ticket-027",
+  "summary": "Close project_journal outputSchema contract for wellmanifest/conversation-atlas",
+  "workstream": "integration",
+  "classification": {
+    "kind": "SERVICE",
+    "priority": "P1",
+    "origin": "health"
+  },
+  "allowedPaths": [
+    "project/ticket-027/**",
+    "TODO.md",
+    "project/TICKETS.md",
+    "operations/dockuri.json",
+    "operations/test_dockuri_closure.py"
+  ],
+  "forbiddenPaths": [
+    "project/ticket-*/user-*.md"
+  ],
+  "stacks": [],
+  "dependsOn": [],
+  "conflictsWith": [],
+  "integrationTicket": null,
+  "delivery": {
+    "acceptedBaseSha": "c5e76b440d534c527c4b767ae1fd4644ca75f200",
+    "targetBranch": "main",
+    "outcome": "Close project_journal outputSchema in operations/dockuri.json (both prefixItems and items using closed view_or_null and closed_report shapes with exact finding fields) and add recursive closure plus live HOLD return-shape parity tests in operations/test_dockuri_closure.py.",
+    "nonGoals": [
+      "Modifying standard/journal_projection.py or other runtime modules, URIs, or effects.",
+      "Granting execution, dispatch, auto-import, or production authority."
+    ],
+    "complexity": "S",
+    "estimatedMinutes": 15,
+    "budgets": {
+      "maxImplementationFiles": 2,
+      "maxAffectedComponents": 1,
+      "maxPublicInterfaceChanges": 1,
+      "maxRuntimeDependencies": 0
+    },
+    "architecture": {
+      "status": "accepted",
+      "decision": "Tighten only project_journal outputSchema in operations/dockuri.json and verify all 6 operations plus live project_journal HOLD return shape in operations/test_dockuri_closure.py.",
+      "components": [
+        {
+          "name": "conversation-atlas-dockuri-manifest",
+          "paths": [
+            "operations/dockuri.json",
+            "operations/test_dockuri_closure.py"
+          ]
+        }
+      ],
+      "responsibilityChanges": false,
+      "interfaceChanges": [
+        "Close project_journal outputSchema in read-only operations/dockuri.json catalog (wellmanifest.dockuri/manifest/v1, grants_execution_authority=false)"
+      ],
+      "dataChanges": [],
+      "ui": {
+        "impact": "none",
+        "states": [],
+        "evidence": []
+      },
+      "rollback": "Revert the merge commit."
+    },
+    "runtimeDependencies": [],
+    "validation": [
+      {
+        "criterion": "AC-01",
+        "commands": [
+          "PYTHONDONTWRITEBYTECODE=1 python3 -B -m unittest operations/test_dockuri_closure.py -q",
+          "PYTHONDONTWRITEBYTECODE=1 python3 -B -m unittest discover -s tests -p 'test_projector_parity_and_dockuri.py' -q"
+        ],
+        "evidence": "All closure and existing DockURI parity tests pass with zero skips."
+      },
+      {
+        "criterion": "AC-02",
+        "commands": [
+          "ruff check operations/test_dockuri_closure.py",
+          "PYTHONDONTWRITEBYTECODE=1 ./project/governance-check.sh"
+        ],
+        "evidence": "Zero ruff errors and governance gate reports GOV-PASS."
+      }
+    ]
+  }
+}

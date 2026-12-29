@@ -56,19 +56,85 @@
         "minItems": 2,
         "maxItems": 2,
         "prefixItems": [
-          {"type": ["object", "null"]},
+          {
+            "anyOf": [
+              {
+                "type": "object",
+                "additionalProperties": {
+                  "type": ["string", "number", "boolean", "array", "object", "null"]
+                }
+              },
+              {"type": "null"}
+            ]
+          },
           {
             "type": "object",
+            "additionalProperties": {
+              "type": ["string", "number", "boolean", "array", "object", "null"]
+            },
             "required": ["schema", "status", "executionAuthorized", "isEvidence", "findings"],
             "properties": {
               "schema": {"const": "wellmanifest.conversation-atlas/projection-report/v1"},
               "status": {"type": "string", "enum": ["READY", "HOLD"]},
               "executionAuthorized": {"const": false},
               "isEvidence": {"const": false},
-              "findings": {"type": "array", "items": {"type": "object"}}
+              "findings": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": ["code", "detail"],
+                  "properties": {
+                    "code": {"type": "string"},
+                    "detail": {"type": "string"},
+                    "path": {"type": "string"}
+                  }
+                }
+              }
             }
           }
-        ]
+        ],
+        "items": {
+          "anyOf": [
+            {
+              "anyOf": [
+                {
+                  "type": "object",
+                  "additionalProperties": {
+                    "type": ["string", "number", "boolean", "array", "object", "null"]
+                  }
+                },
+                {"type": "null"}
+              ]
+            },
+            {
+              "type": "object",
+              "additionalProperties": {
+                "type": ["string", "number", "boolean", "array", "object", "null"]
+              },
+              "required": ["schema", "status", "executionAuthorized", "isEvidence", "findings"],
+              "properties": {
+                "schema": {"const": "wellmanifest.conversation-atlas/projection-report/v1"},
+                "status": {"type": "string", "enum": ["READY", "HOLD"]},
+                "executionAuthorized": {"const": false},
+                "isEvidence": {"const": false},
+                "findings": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": ["code", "detail"],
+                    "properties": {
+                      "code": {"type": "string"},
+                      "detail": {"type": "string"},
+                      "path": {"type": "string"}
+                    }
+                  }
+                }
+              }
+            }
+          ]
+        }
       }
     },
     {
