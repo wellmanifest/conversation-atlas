@@ -1,0 +1,86 @@
+{
+  "schema": "new-project.intent/v3",
+  "ticket": "ticket-026",
+  "summary": "Describe InterSystem item fields for lossless API mapping (PLF-26116)",
+  "workstream": "integration",
+  "classification": {
+    "kind": "BUG",
+    "priority": "P1",
+    "origin": "regression"
+  },
+  "allowedPaths": [
+    "project/ticket-026/**",
+    "TODO.md",
+    "project/TICKETS.md",
+    "operations/dockuri.json",
+    "operations/test_intersystem_contract.py"
+  ],
+  "forbiddenPaths": [
+    "project/ticket-*/user-*.md"
+  ],
+  "stacks": [],
+  "dependsOn": [],
+  "conflictsWith": [],
+  "integrationTicket": null,
+  "delivery": {
+    "acceptedBaseSha": "4d36c8e47f9edd047bf6fece02d14b592daecacb",
+    "targetBranch": "main",
+    "outcome": "Name the nested item properties consumed and emitted by the existing pure InterSystem operation. Verify a lossless request and response with APIFit while preserving all v1 validation rules.",
+    "nonGoals": [
+      "Change the stored Registry entries, the projector implementation, its URI or effects.",
+      "Create a resolver, deploy a catalog or authorize a run.",
+      "Alter other operations or the original input and output validation boundaries."
+    ],
+    "complexity": "S",
+    "estimatedMinutes": 16,
+    "budgets": {
+      "maxImplementationFiles": 2,
+      "maxAffectedComponents": 1,
+      "maxPublicInterfaceChanges": 1,
+      "maxRuntimeDependencies": 0
+    },
+    "architecture": {
+      "status": "accepted",
+      "decision": "Keep the existing owner and v1 runtime. Annotate the three array item schemas with their existing field names, without adding constraints to property values. Test the public transport boundary using inert data.",
+      "components": [
+        {
+          "name": "dockuri-manifest",
+          "paths": [
+            "operations/dockuri.json",
+            "operations/test_intersystem_contract.py"
+          ]
+        }
+      ],
+      "responsibilityChanges": false,
+      "interfaceChanges": [
+        "Describe approved_inputs, artifacts and cross_repo_shared_paths item properties."
+      ],
+      "dataChanges": [],
+      "ui": {
+        "impact": "none",
+        "states": [],
+        "evidence": []
+      },
+      "rollback": "Drop this isolated candidate or revert its reviewed commit through the repository process."
+    },
+    "runtimeDependencies": [],
+    "validation": [
+      {
+        "criterion": "AC-01",
+        "commands": [
+          "python3 -B -m unittest discover -s operations -p test_intersystem_contract.py -v"
+        ],
+        "evidence": "Nested property declarations match valid results. Malformed input remains eligible for an advisory HOLD."
+      },
+      {
+        "criterion": "AC-02",
+        "commands": [
+          "python3 -B -m unittest discover -s tests -v",
+          "wellman check",
+          "./project/governance-check.sh"
+        ],
+        "evidence": "Original suite, manifest, scope and governance checks pass. External comparison on sealed fixtures verifies APIFit without dispatch."
+      }
+    ]
+  }
+}
