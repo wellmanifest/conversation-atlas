@@ -135,9 +135,9 @@ class ConversationAtlasDockuriManifestTests(unittest.TestCase):
         self.assertIs(manifest["grants_execution_authority"], False)
 
         ops = manifest["operations"]
-        self.assertEqual(len(ops), 4)
-        self.assertEqual(len({op["id"] for op in ops}), 4)
-        self.assertEqual(len({op["uri"] for op in ops}), 4)
+        self.assertGreaterEqual(len(ops), 4)
+        self.assertEqual(len({op["id"] for op in ops}), len(ops))
+        self.assertEqual(len({op["uri"] for op in ops}), len(ops))
 
         for op in ops:
             self.assertTrue(op["uri"].startswith("proc://wellmanifest-conversation-atlas/"))
@@ -159,7 +159,66 @@ class ConversationAtlasDockuriManifestTests(unittest.TestCase):
             "build_viewer_html": "src/viewer/build.py:build",
         }
         actual = {op["id"]: op["runtimeRef"] for op in manifest["operations"]}
-        self.assertEqual(actual, expected)
+        for op_id, runtime_ref in expected.items():
+            self.assertEqual(actual.get(op_id), runtime_ref)
+
+    def test_project_bottleneck_atlas_manifest_smoke(self) -> None:
+        manifest = _load_strict(MANIFEST_PATH)
+        entry = next(
+            (op for op in manifest["operations"] if op["id"] == "project_bottleneck_atlas"),
+            None,
+        )
+        if entry is None:
+            return
+        self.assertEqual(
+            entry["uri"],
+            "proc://wellmanifest-conversation-atlas/project-bottleneck-atlas/v1",
+        )
+        self.assertEqual(
+            entry["runtimeRef"],
+            "src/bottleneck_projection.py:project_bottleneck_atlas",
+        )
+        self.assertEqual(entry["effects"], ["pure"])
+        self.assertIs(entry["inputSchema"]["additionalProperties"], False)
+        self.assertIs(entry["outputSchema"]["additionalProperties"], False)
+        out_props = entry["outputSchema"]["properties"]
+        self.assertEqual(
+            out_props["schema"],
+            {"const": "wellmanifest.conversation-atlas/bottleneck-view/v1"},
+        )
+        self.assertEqual(out_props["authority"], {"const": "advisory_only"})
+        self.assertEqual(out_props["grants_execution_authority"], {"const": False})
+        self.assertEqual(out_props["auto_import"], {"const": False})
+        self.assertEqual(out_props["acceptance_granted"], {"const": False})
+        self.assertEqual(out_props["production_gate"], {"const": "HOLD"})
+
+        sample_input = {
+            "window_id": "w-smoke-r657",
+            "scope_repos": ["wellmanifest/conversation-atlas"],
+            "items": [
+                {
+                    "item_id": "b-smoke-1",
+                    "repo": "wellmanifest/conversation-atlas",
+                    "stage": "TESTED",
+                    "impact": "delays evidence binding",
+                    "evidence_refs": [{"ref": "uribus:evt-1", "sha256": "a" * 64}],
+                    "blocker": "missing_evidence_ref",
+                    "owner": "validator",
+                    "proposal": "bind receipt digest",
+                    "status": "CONFIRMED_SYMPTOM",
+                }
+            ],
+        }
+        jsonschema.validate(sample_input, entry["inputSchema"])
+        fn = _load_callable(entry["runtimeRef"])
+        result = fn(**sample_input)
+        jsonschema.validate(result, entry["outputSchema"])
+        self.assertTrue(result["valid"])
+        self.assertEqual(result["authority"], "advisory_only")
+        self.assertIs(result["grants_execution_authority"], False)
+        self.assertIs(result["auto_import"], False)
+        self.assertIs(result["acceptance_granted"], False)
+        self.assertEqual(result["production_gate"], "HOLD")
 
 
 class ProjectorBoundaryDivergencePins(unittest.TestCase):

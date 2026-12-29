@@ -1,0 +1,83 @@
+{
+  "schema": "new-project.intent/v3",
+  "ticket": "ticket-016",
+  "summary": "Prepare DockURI manifest tests for project_bottleneck_atlas",
+  "workstream": "application",
+  "classification": {
+    "kind": "FEATURE",
+    "priority": "P1",
+    "origin": "requested"
+  },
+  "allowedPaths": [
+    "project/ticket-016/**",
+    "TODO.md",
+    "project/TICKETS.md",
+    "tests/test_projector_parity_and_dockuri.py"
+  ],
+  "forbiddenPaths": [
+    "project/ticket-*/user-*.md"
+  ],
+  "stacks": [],
+  "dependsOn": [],
+  "conflictsWith": [],
+  "integrationTicket": null,
+  "delivery": {
+    "acceptedBaseSha": "2a781f69ecd8bebf4b1c7aacb1d4033c29080f16",
+    "targetBranch": "main",
+    "outcome": "Update tests/test_projector_parity_and_dockuri.py so additive DockURI registration of project_bottleneck_atlas passes CI while strictly validating URI, runtimeRef, pure effects, closed HOLD outputSchema constants, and synthetic smoke invocation.",
+    "nonGoals": [
+      "Modifying operations/dockuri.json, src/*, standard/*, or foreign worktree ticket-010.",
+      "Granting execution, auto-import, or publication authority."
+    ],
+    "complexity": "S",
+    "estimatedMinutes": 10,
+    "budgets": {
+      "maxImplementationFiles": 1,
+      "maxAffectedComponents": 1,
+      "maxPublicInterfaceChanges": 0,
+      "maxRuntimeDependencies": 0
+    },
+    "architecture": {
+      "status": "accepted",
+      "decision": "Relax exact op-count equality to minimum/subset checks and add conditional conformance and smoke assertions for project_bottleneck_atlas under application-owned tests/**.",
+      "components": [
+        {
+          "name": "dockuri-manifest-tests",
+          "paths": [
+            "tests/test_projector_parity_and_dockuri.py"
+          ]
+        }
+      ],
+      "responsibilityChanges": false,
+      "interfaceChanges": [],
+      "dataChanges": [],
+      "ui": {
+        "impact": "none",
+        "states": [],
+        "evidence": []
+      },
+      "rollback": "Revert the merge commit."
+    },
+    "runtimeDependencies": [],
+    "validation": [
+      {
+        "criterion": "AC-01",
+        "commands": [
+          "ruff check tests/test_projector_parity_and_dockuri.py",
+          "PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s tests -p test_projector_parity_and_dockuri.py -v"
+        ],
+        "evidence": "All manifest conformance and parity tests pass with 0 ruff errors."
+      },
+      {
+        "criterion": "AC-02",
+        "commands": [
+          "PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s tests -q",
+          "node --test tests/viewer_model.test.cjs",
+          "wellman check",
+          "PYTHONDONTWRITEBYTECODE=1 ./project/governance-check.sh"
+        ],
+        "evidence": "Full Python and Node suites pass, 0 wellman errors, and GOV-PASS."
+      }
+    ]
+  }
+}
